@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣資金流向儀表板</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f6f4; --surface:#ffffff; --surface-2:#f0f0ee; --line:#e3e3e0; --grid:#ececea;
+  --text:#191919; --text-2:#5f5f5f; --text-3:#8a8a8a;
+  --accent:#1757ac; --warn-bg:#fff5e0; --warn-text:#7a4b00;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+  --up:#008a17; --down:#c8302f;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#121212; --surface:#1c1c1c; --surface-2:#262626; --line:#333; --grid:#2a2a2a;
+    --text:#efefef; --text-2:#b0b0b0; --text-3:#8a8a8a;
+    --accent:#6aabf1; --warn-bg:#3a2c10; --warn-text:#f2c76b;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+    --up:#2fbf4a; --down:#ef6b6b;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-size:15px;line-height:1.6}
+a{color:var(--accent)}
+header.top{background:var(--surface);border-bottom:1px solid var(--line);padding:20px 24px 14px}
+header.top h1{margin:0;font-size:22px;letter-spacing:.5px}
+header.top p{margin:4px 0 0;color:var(--text-2);font-size:13.5px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13.5px}
+nav.toc a{text-decoration:none}
+.controls{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font-size:13.5px}
+.ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ctl > span.lbl{color:var(--text-2)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--text);padding:5px 11px;font:inherit;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+.controls input[type=month]{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text)}
+main{max-width:1240px;margin:0 auto;padding:18px 20px 60px}
+section.layer{margin-top:30px}
+section.layer > h2{font-size:19px;margin:0 0 4px;padding-left:10px;border-left:4px solid var(--accent)}
+section.layer > p.sub{margin:0 0 14px 14px;color:var(--text-2);font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:16px}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.controls{padding:8px 12px}main{padding:12px}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px 12px;min-width:0}
+.card h3{margin:0;font-size:15.5px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card h3 .code{font-size:12px;color:var(--text-3);font-weight:500}
+.meta{font-size:12px;color:var(--text-3);margin:2px 0 6px}
+.badge{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--text-2);margin-left:4px}
+.badge.warn{background:var(--warn-bg);color:var(--warn-text)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--text-2);margin:2px 0 2px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{fill:var(--text-3);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:7px 10px;font-size:12.5px;white-space:nowrap;display:none;z-index:5;color:var(--text)}
+.tip b{display:block;margin-bottom:2px}
+.tip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.empty{padding:34px 10px;text-align:center;color:var(--text-3);font-size:13.5px;background:var(--surface-2);border-radius:8px}
+details.help{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+details.help summary{cursor:pointer;font-size:13.5px;color:var(--text-2)}
+details.help div{font-size:13.5px;color:var(--text-2);padding:4px 2px 2px}
+details.help div p{margin:4px 0}
+.analysis{margin-top:6px;background:var(--surface-2);border-radius:8px;padding:8px 12px;font-size:13.5px}
+.analysis .h{font-weight:600;margin-bottom:2px}
+.analysis ul{margin:2px 0;padding-left:18px}
+.analysis li{margin:2px 0}
+.analysis .mine{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+.up{color:var(--up)} .down{color:var(--down)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .k{font-size:12.5px;color:var(--text-2)}
+.kpi .v{font-size:24px;font-weight:650;margin:2px 0;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12.5px;color:var(--text-2)}
+.banner{background:var(--warn-bg);color:var(--warn-text);border-radius:10px;padding:10px 14px;margin:14px 0;font-size:14px}
+.bankpick{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:6px 0 4px}
+.bankpick label{white-space:nowrap}
+table.data{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.data th,table.data td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:right;white-space:nowrap}
+table.data th:first-child,table.data td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+table.data th{color:var(--text-2);font-weight:600;position:sticky;top:0;background:var(--surface)}
+.tablewrap{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.btn{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.src td,.src th{text-align:left!important;white-space:normal!important;vertical-align:top}
+.note{font-size:13px;color:var(--text-2)}
+footer{color:var(--text-3);font-size:12.5px;text-align:center;padding:30px 10px}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>台灣資金流向儀表板</h1>
+  <p>觀察銀行取得資金的動向，以及資金如何在存款、證券戶、投信基金、保險與銀行信託之間移動。數字單位除另註明外為新台幣億元。</p>
+  <nav class="toc">
+    <a href="#kpi">重點數字</a><a href="#flow">家庭資金去哪裡</a><a href="#l1">① 銀行收到多少錢</a><a href="#l2">② 各家銀行</a><a href="#l3">③ 錢去了哪裡</a><a href="#l4">④ 利率與報酬</a><a href="#l5">⑤ 財管成果</a><a href="#table">資料表</a><a href="#sources">資料來源</a>
+  </nav>
+</header>
+
+<div class="controls" id="controls">
+  <div class="ctl"><span class="lbl">頻率</span>
+    <div class="seg" data-ctl="freq"><button data-v="M" class="on">月</button><button data-v="Q">季</button></div></div>
+  <div class="ctl"><span class="lbl">範圍</span>
+    <div class="seg" data-ctl="range"><button data-v="1">1年</button><button data-v="3">3年</button><button data-v="5" class="on">5年</button><button data-v="10">10年</button><button data-v="all">全部</button></div>
+    <input type="month" id="from" aria-label="起始月份"> ～ <input type="month" id="to" aria-label="結束月份"></div>
+  <div class="ctl"><span class="lbl">數值</span>
+    <div class="seg" data-ctl="mode"><button data-v="level" class="on">金額</button><button data-v="pop" id="popBtn">月增率</button><button data-v="yoy">年增率</button></div></div>
+</div>
+
+<main>
+  <div id="loadMsg" class="banner" style="display:none"></div>
+
+  <section class="layer" id="kpi">
+    <h2>重點數字</h2>
+    <p class="sub">各指標最新一期數值與年增率（不受上方篩選影響）。</p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="layer" id="flow">
+    <h2>家庭資金去哪裡</h2>
+    <p class="sub">把各管道的規模換算成指數，比較誰長得快。每條線以「所選範圍內第一筆資料 = 100」計算。</p>
+    <div class="grid" data-charts="flowIndex"></div>
+  </section>
+
+  <section class="layer" id="l1">
+    <h2>① 銀行收到多少錢</h2>
+    <p class="sub">全體貨幣機構存款：銀行資金的基本盤，以及結構變化。</p>
+    <div class="grid" data-charts="dep,depShare,fx,money,postal"></div>
+  </section>
+
+  <section class="layer" id="l2">
+    <h2>② 各家銀行管理資金規模</h2>
+    <p class="sub">以「存款餘額」與「信託資產」作為各銀行吸收與管理資金的替代指標（官方沒有統一公布各銀行財管 AUM）。各銀行資料為季資料，不受「月/季」切換影響。</p>
+    <div class="card" style="margin-bottom:16px">
+      <div class="ctl"><span class="lbl">銀行篩選</span>
+        <div class="seg" data-ctl="bankgroup"><button data-v="all">全部</button><button data-v="公股">公股</button><button data-v="民營">民營</button><button data-v="tracked" class="on">追蹤中</button></div></div>
+      <div class="bankpick" id="bankpick"></div>
+      <div class="note" id="bankStatus"></div>
+    </div>
+    <div class="grid" data-charts="bankDep,bankTrust,bankGroup,bankFee"></div>
+  </section>
+
+  <section class="layer" id="l3">
+    <h2>③ 錢去了哪裡</h2>
+    <p class="sub">與銀行財管競爭的管道：證券戶、投信基金（含 ETF）、壽險。</p>
+    <div class="grid" data-charts="sec,fund,life"></div>
+  </section>
+
+  <section class="layer" id="l4">
+    <h2>④ 為什麼這樣流：利率與報酬</h2>
+    <p class="sub">台幣與美元定存利率、利差，以及股市報酬，說明資金移動的誘因。利率類指標固定顯示水準值。</p>
+    <div class="grid" data-charts="rates,spread,wavg,taiex,turnover"></div>
+  </section>
+
+  <section class="layer" id="l5">
+    <h2>⑤ 財管成果（全體）</h2>
+    <p class="sub">銀行信託業務規模與手續費收入：最接近「全體銀行財管 AUM」的公開數字。</p>
+    <div class="grid" data-charts="trust,fee"></div>
+  </section>
+
+  <section class="layer" id="table">
+    <h2>資料表</h2>
+    <p class="sub">目前篩選條件下的數值。可下載為 CSV（Excel 可直接開啟）。</p>
+    <div class="card">
+      <div class="ctl" style="margin-bottom:8px"><span class="lbl">資料集</span>
+        <div class="seg" data-ctl="tbl"><button data-v="m" class="on">月/季資料</button><button data-v="q">季資料</button><button data-v="b">各銀行</button></div>
+        <button class="btn" id="dl">下載 CSV</button></div>
+      <div class="tablewrap"><table class="data" id="tbl"></table></div>
+    </div>
+  </section>
+
+  <section class="layer" id="sources">
+    <h2>資料來源與待補清單</h2>
+    <div class="card">
+      <div class="tablewrap" style="max-height:none"><table class="data src" id="srcTable"></table></div>
+      <p class="note" style="margin-top:10px">資料檔位於網站的 <code>data/</code> 資料夾：<code>data_monthly.csv</code>（月資料）、<code>data_quarterly.csv</code>（季資料）、<code>data_banks.csv</code>（各銀行季資料）、<code>banks.csv</code>（銀行名單與分組）、<code>comments.csv</code>（你的觀察評論）。更新方式見專案中的 README.md（每月更新說明）。</p>
+      <p class="note" id="lastUpdate"></p>
+    </div>
+  </section>
+</main>
+<footer>資料取自中央銀行、金管會、保發中心、美國聯準會等公開資料；本頁僅供研究參考。</footer>
+
+<script>
+"use strict";
+/* ========== 1. 指標設定（說明文字可在此修改） ========== */
+const COLORS=['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+// kind: stock=餘額(季取季末) flow=流量(季取加總) rate=利率(季取季末，不做增率) pct=已是百分比
+const COLS={
+  '存款總額':{unit:'億',kind:'stock'}, '活期性存款':{unit:'億',kind:'stock'}, '定期性存款':{unit:'億',kind:'stock'},
+  '外匯存款':{unit:'億',kind:'stock'}, '郵政儲金':{unit:'億',kind:'stock'},
+  'M1B年增率':{unit:'%',kind:'pct'}, 'M2年增率':{unit:'%',kind:'pct'}, 'M1B':{unit:'億',kind:'stock'}, 'M2':{unit:'億',kind:'stock'},
+  '證券劃撥存款':{unit:'億',kind:'stock'}, '投信基金規模':{unit:'億',kind:'stock'}, '壽險保費收入':{unit:'億',kind:'flow'},
+  '台幣一年定存利率':{unit:'%',kind:'rate'}, '美元一年定存利率':{unit:'%',kind:'rate'}, '聯邦基金利率':{unit:'%',kind:'rate'},
+  '加權股價指數':{unit:'點',kind:'stock'}, '上市成交值':{unit:'億',kind:'flow'},
+  '本國銀行存款加權平均利率':{unit:'%',kind:'rate'}, '本國銀行放款加權平均利率':{unit:'%',kind:'rate'},
+  '銀行信託業務規模':{unit:'億',kind:'stock'}, '本國銀行手續費收入':{unit:'億',kind:'flow'}
+};
+
+const CHARTS={
+ flowIndex:{code:'總覽',title:'各管道資金規模指數（範圍起點 = 100）',type:'index',
+   series:[{name:'台幣存款（活期＋定期）',calc:r=>sum(r['活期性存款'],r['定期性存款']),kind:'stock'},{col:'外匯存款'},{col:'證券劃撥存款'},{col:'投信基金規模'}],
+   help:`<p><b>這是什麼：</b>把台幣存款、外匯存款、證券劃撥存款、投信基金規模四個管道，各自以所選範圍內第一筆資料設為 100，畫在同一張圖上。</p>
+   <p><b>怎麼看：</b>線越陡代表該管道吸金越快。若「證券劃撥」或「投信基金」的線明顯高於「台幣存款」，表示家庭資金正從銀行流向證券戶與 ETF，這通常就是銀行財管 AUM 成長放緩的原因。</p>
+   <p><b>注意：</b>各條線的起點可能不同（資料起始月份不同），比較時請以相同期間為準；指數只比較成長速度，不比較絕對規模。投信基金規模目前只有少數幾期資料，以點顯示。</p>`},
+ dep:{code:'1-1',title:'全體貨幣機構存款（依類別）',series:[{col:'活期性存款'},{col:'定期性存款'},{col:'外匯存款'},{col:'郵政儲金'}],
+   extra:'存款總額',
+   help:`<p><b>這是什麼：</b>全體貨幣機構（銀行、信合社、農漁會、郵政）的存款月底餘額，依活期性、定期性、外匯存款、郵政儲金分類。</p>
+   <p><b>怎麼看：</b>總額代表銀行體系可運用的資金量；結構代表資金的「待命程度」。活期性存款增加通常代表資金準備移動（例如進股市），定期性存款增加代表資金偏好穩定收益。</p>
+   <p><b>和財管的關係：</b>存款增加但財管 AUM 沒跟上，代表客戶把錢留在帳上而不是買理財商品；存款增速放緩，則可能是資金被證券戶或保險吸走。</p>
+   <p><b>來源：</b>中央銀行統計資料庫 EF03（重要金融指標－存款），單位億元。</p>`},
+ depShare:{code:'1-1',title:'存款結構占比',type:'share',series:[{col:'活期性存款'},{col:'定期性存款'},{col:'外匯存款'},{col:'郵政儲金'}],
+   help:`<p><b>這是什麼：</b>四類存款各占四者合計的比例（%）。</p>
+   <p><b>怎麼看：</b>活期性占比上升＝資金變得更「活」，常伴隨股市熱絡；定期性占比上升＝升息或避險期間資金鎖定；外匯存款占比上升＝美元利率吸引力高或出口商收入增加。</p>
+   <p><b>注意：</b>此圖固定顯示占比，不受「數值」切換影響。</p>`},
+ fx:{code:'1-2',title:'外匯存款餘額',series:[{col:'外匯存款'}],
+   help:`<p><b>這是什麼：</b>國內貨幣機構的外幣存款，以新台幣計價的月底餘額。</p>
+   <p><b>怎麼看：</b>外匯存款同時受「新台幣匯率」影響：新台幣升值時，即使外幣金額不變，換算後也會變少。請搭配 4-3「美元減台幣利差」一起看：利差拉大時，資金傾向轉入美元存款。</p>
+   <p><b>和財管的關係：</b>外幣存款是銀行推外幣保單、海外債的重要資金池。</p>`},
+ money:{code:'1-3',title:'M1B 與 M2 年增率',series:[{col:'M1B年增率'},{col:'M2年增率'}],fixedMode:'level',
+   help:`<p><b>這是什麼：</b>M1B＝通貨＋支票＋活期＋活期儲蓄存款；M2＝M1B＋定期存款、外匯存款、郵政儲金等準貨幣。這裡用央行公布的日平均年增率。</p>
+   <p><b>怎麼看：</b>M1B 年增率高於 M2（俗稱黃金交叉）表示定存轉活存，市場資金較積極；低於 M2（死亡交叉）表示資金轉趨保守。</p>
+   <p><b>注意：</b>央行曾表示，支付工具多元化後，活存與定存可以快速移動，不建議單獨用 M1B 與 M2 的交叉判斷股市動能，宜與其他指標搭配。此圖固定顯示年增率。</p>`},
+ postal:{code:'1-4',title:'郵政儲金餘額',series:[{col:'郵政儲金'}],
+   help:`<p><b>這是什麼：</b>中華郵政儲匯處吸收的儲金月底餘額。</p>
+   <p><b>怎麼看：</b>郵政儲金是銀行存款的直接競爭者，客群偏保守。成長停滯或下降，代表保守資金也開始移往其他管道。</p>`},
+ bankDep:{code:'2-1',title:'各銀行存款餘額',type:'bank',field:'存款餘額',
+   help:`<p><b>這是什麼：</b>各銀行（全行）存款餘額，季底或年底資料。</p>
+   <p><b>怎麼看：</b>比較各銀行之間的成長速度與市占變化。存款成長快但信託資產（2-2）成長慢的銀行，代表客戶資金停在存款、尚未轉成財管商品，是財管轉換的機會。</p>
+   <p><b>來源：</b>央行《金融機構業務概況年報》表 1.1、各銀行財報（公開資訊觀測站）。</p>`},
+ bankTrust:{code:'2-2',title:'各銀行信託資產',type:'bank',field:'信託資產',
+   help:`<p><b>這是什麼：</b>各銀行資產負債表外項目中的「信託資產」，包含特定金錢信託（基金、海外債等）、保管等信託業務。</p>
+   <p><b>怎麼看：</b>這是最接近「各銀行財管 AUM」的公開數字。信託資產年增率高於存款年增率，代表該行財管轉換能力較強。</p>
+   <p><b>注意：</b>信託資產也包含員工持股、保管等非財管項目，各行業務組合不同，跨行比較時請留意。</p>`},
+ bankGroup:{code:'2-1',title:'公股與民營：存款合計比較',type:'bankgroup',field:'存款餘額',
+   help:`<p><b>這是什麼：</b>將公股銀行（八大行庫）與民營銀行各自加總，比較兩組的存款規模。</p>
+   <p><b>怎麼看：</b>兩組之間的消長，代表資金在公股與民營銀行之間移動。只有當同一期間各組資料都齊全時才會加總，以免低估。</p>`},
+ bankFee:{code:'2-3',title:'各銀行財富管理手續費收入',type:'bank',field:'財管手續費收入',
+   help:`<p><b>這是什麼：</b>各銀行財富管理業務的手續費收入（季或半年）。</p>
+   <p><b>怎麼看：</b>收入成長而 AUM 不成長，代表靠交易頻率（周轉）撐收入；反之代表客戶資產累積但交易減少。</p>
+   <p><b>注意：</b>各行口徑（是否含保險佣金、信託管理費）不一致，資料來源以法說會簡報為主。</p>`},
+ sec:{code:'3-1',title:'證券劃撥存款餘額',series:[{col:'證券劃撥存款'}],
+   help:`<p><b>這是什麼：</b>投資人放在證券交割帳戶、準備買賣股票的資金（月底餘額），常被稱為「散戶資金水位」。</p>
+   <p><b>怎麼看：</b>增加代表資金從存款轉入證券戶、準備進股市；這筆錢不經過銀行財管通路。</p>
+   <p><b>注意：</b>央行表示，轉帳方式多樣化後，劃撥存款與股市的連動性已比過去低；股價高時，同樣張數的交易金額也較大。</p>`},
+ fund:{code:'3-2',title:'投信境內基金規模（含 ETF）',series:[{col:'投信基金規模'}],
+   help:`<p><b>這是什麼：</b>國內投信發行的境內公募基金淨資產總額，包含 ETF。</p>
+   <p><b>怎麼看：</b>近年 ETF 透過證券戶直接買賣，是分流銀行基金銷售的主要力量。投信規模成長遠快於銀行信託規模時，代表散戶繞過銀行投資。</p>
+   <p><b>注意：</b>目前僅收錄少數經新聞與公會公布查證的月份，其餘待補（投信投顧公會「基金規模統計」可下載完整月資料）。</p>`},
+ life:{code:'3-3',title:'人身保險業保費收入',series:[{col:'壽險保費收入'}],
+   help:`<p><b>這是什麼：</b>人身保險業每月總保費收入（含初年度與續年度保費）。季資料為三個月合計。</p>
+   <p><b>怎麼看：</b>保費收入增加代表長期儲蓄資金流向保險；12 月常因年底衝業績偏高，建議看年增率。</p>
+   <p><b>注意：</b>原規格為「初年度保費」，目前公開月資料為總保費，部分月份原始資料缺漏。</p>`},
+ rates:{code:'4-1 / 4-2 / 4-4',title:'一年期定存利率：台幣 vs 美元',series:[{col:'台幣一年定存利率',name:'台幣（五大銀行平均）'},{col:'美元一年定存利率',name:'美元（臺灣銀行牌告）'},{col:'聯邦基金利率',name:'美國聯邦基金利率（參考）'}],fixedMode:'level',
+   help:`<p><b>這是什麼：</b>台幣一年期定存牌告利率（五大銀行平均）、美元一年期定存牌告利率（臺灣銀行，一般金額），以及美國聯邦基金有效利率作為參考。</p>
+   <p><b>怎麼看：</b>美元利率跟著聯準會政策走，台幣利率跟著央行走。兩者差距是資金在台幣與美元存款之間移動的主要誘因。</p>
+   <p><b>注意：</b>民營銀行常有短期美元優惠利率，此處以臺銀牌告為基準。利率類指標固定顯示水準值。</p>`},
+ spread:{code:'4-3',title:'美元減台幣一年定存利差',type:'calc',series:[{name:'利差（百分點）',calc:r=>diff(r['美元一年定存利率'],r['台幣一年定存利率']),kind:'rate',unit:'百分點'}],fixedMode:'level',
+   help:`<p><b>這是什麼：</b>美元一年定存利率減台幣一年定存利率，單位為百分點。</p>
+   <p><b>怎麼看：</b>利差越大，台幣定存轉美元定存的誘因越強，請對照 1-2 外匯存款。利差接近 0 或轉負時，外幣存款的吸引力主要只剩匯率預期。</p>`},
+ wavg:{code:'4-5',title:'本國銀行存放款加權平均利率',src:'q',series:[{col:'本國銀行存款加權平均利率',name:'存款'},{col:'本國銀行放款加權平均利率',name:'放款'}],fixedMode:'level',
+   help:`<p><b>這是什麼：</b>本國銀行實際的存款與放款加權平均利率（季資料），比牌告利率更能反映銀行真實資金成本。</p>
+   <p><b>怎麼看：</b>存款利率上升＝銀行資金成本提高；存放款利差縮小，銀行會更依賴手續費收入（例如財管）。</p>`},
+ taiex:{code:'4-6',title:'加權股價指數',series:[{col:'加權股價指數'}],
+   help:`<p><b>這是什麼：</b>臺灣證券交易所發行量加權股價指數（央行統計資料庫月資料）。</p>
+   <p><b>怎麼看：</b>股市大漲期間，資金傾向從存款流向證券戶與 ETF；請與 3-1 劃撥存款、3-2 投信規模一起看。</p>
+   <p><b>注意：</b>現金殖利率資料待補。</p>`},
+ turnover:{code:'4-6',title:'上市股票成交值',series:[{col:'上市成交值'}],
+   help:`<p><b>這是什麼：</b>上市股票每月總成交值（季資料為三個月合計）。</p>
+   <p><b>怎麼看：</b>成交值放大代表交易熱度高，常伴隨散戶資金進場。</p>`},
+ trust:{code:'5-1',title:'銀行信託業務規模（全體）',src:'q',series:[{col:'銀行信託業務規模'}],
+   help:`<p><b>這是什麼：</b>信託公會統計的國內銀行信託業務規模（季資料）。</p>
+   <p><b>怎麼看：</b>這是全體銀行財管 AUM 的近似值。與 3-2 投信規模比較成長率，可以看出銀行通路與證券通路誰在吸金。</p>
+   <p><b>注意：</b>目前僅有 2025 年第 4 季（9.83 兆元）一筆資料，其餘待補。</p>`},
+ fee:{code:'5-2',title:'本國銀行手續費收入',src:'q',series:[{col:'本國銀行手續費收入'}],
+   help:`<p><b>這是什麼：</b>全體本國銀行手續費收入（季資料，金管會銀行局）。</p>
+   <p><b>怎麼看：</b>手續費收入中財富管理占比最大，可作為財管業務的整體成果指標。</p>
+   <p><b>注意：</b>資料待補。</p>`}
+};
+
+const SOURCES=[
+ ['1-1、1-2、1-4','存款餘額（活期性、定期性、外匯、郵政）','中央銀行統計資料庫 EF03M01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','完整'],
+ ['1-3','M1B、M2 日平均與年增率','中央銀行統計資料庫 EF15M01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','2019-03 一個月待補'],
+ ['3-1','證券劃撥存款餘額','中央銀行「證券劃撥存款」月資料','https://www.cbc.gov.tw/tw/lp-974-1.html','2023-10 ～ 2026-10','2016-12 ～ 2023-09 待補（央行《金融統計月報》）'],
+ ['3-2','投信境內基金規模','投信投顧公會、新聞報導','https://www.sitca.org.tw/','少數月份','待補：投信投顧公會「境內基金規模統計」月資料'],
+ ['3-3','人身保險業保費收入','保發中心開放資料 I10','https://data.gov.tw/dataset/104113','2017-01 ～ 2026-08','2017-04 ～ 2017-12、2020-12 原始資料缺漏'],
+ ['4-1','五大銀行一年期存款牌告利率','中央銀行統計資料庫 EG2BM01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-08','2026-09 起待更新'],
+ ['4-2','臺灣銀行美元一年期定存牌告利率','中央銀行統計資料庫 EG3WM01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','少數月份待補'],
+ ['4-4','美國聯邦基金有效利率','FRED（FEDFUNDS）','https://fred.stlouisfed.org/series/FEDFUNDS','2016-12 ～ 2026-11','完整'],
+ ['4-5','本國銀行存放款加權平均利率','中央銀行統計資料庫 EG39Q01','https://cpx.cbc.gov.tw/','2016Q4 ～ 2026Q3','完整'],
+ ['4-6','加權股價指數、上市成交值','中央銀行統計資料庫 EG27M01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','現金殖利率待補（證交所）'],
+ ['2-1、2-2','各銀行存款餘額、信託資產','央行《金融機構業務概況年報》表 1.1；公開資訊觀測站','https://mops.twse.com.tw/','國泰世華、北富銀、玉山：2023、2024 年底','中信與各季資料待補；PDF 擷取數值請核對'],
+ ['2-3','各銀行財管手續費收入','各銀行法說會、財報','https://mops.twse.com.tw/','—','待補'],
+ ['5-1','銀行信託業務規模','信託公會','https://www.trust.org.tw/','2025Q4','其餘待補'],
+ ['5-2','本國銀行手續費收入','金管會銀行局','https://www.banking.gov.tw/','—','待補']
+];
+
+/* ========== 2. 狀態與工具 ========== */
+const S={freq:'M',range:'5',mode:'level',from:null,to:null,bankgroup:'tracked',banksSel:new Set(),tbl:'m'};
+let M=[],Q=[],B=[],BANKS=[],CMT=[];
+const sum=(...a)=>a.some(v=>v==null)?null:a.reduce((x,y)=>x+y,0);
+const diff=(a,b)=>(a==null||b==null)?null:+(a-b).toFixed(3);
+function parseCSV(t){
+  t=t.replace(/^﻿/,'');
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true; else if(c==','){row.push(f);f=''}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=c}
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  const h=rows.shift().map(s=>s.trim());
+  return rows.filter(r=>r.some(x=>x.trim()!=='')).map(r=>{const o={};h.forEach((k,i)=>{o[k]=(r[i]??'').trim()});return o});
+}
+const num=v=>{if(v==null)return null;const s=String(v).replace(/,/g,'').trim();if(s===''||s==='-')return null;const n=+s;return isNaN(n)?null:n};
+function fmt(v,unit,dp){
+  if(v==null||isNaN(v))return '—';
+  if(unit==='億'){const a=Math.abs(v);if(a>=10000)return (v/10000).toLocaleString('zh-TW',{maximumFractionDigits:2,minimumFractionDigits:2})+' 兆';return Math.round(v).toLocaleString('zh-TW')+' 億'}
+  if(unit==='%'||unit==='百分點')return v.toFixed(dp??2)+(unit==='%'?'%':' 百分點');
+  if(unit==='點')return v.toLocaleString('zh-TW',{maximumFractionDigits:0});
+  if(unit==='指數')return v.toFixed(1);
+  return v.toLocaleString('zh-TW');
+}
+const qOf=m=>m.slice(0,4)+'Q'+Math.ceil(+m.slice(5,7)/3);
+const qEndMonth=q=>q.slice(0,4)+'-'+String(+q.slice(5)*3).padStart(2,'0');
+
+/* 月資料轉季 */
+function toQuarter(rows){
+  const g={};rows.forEach(r=>{const k=qOf(r['月份']);(g[k]=g[k]||[]).push(r)});
+  return Object.keys(g).sort().map(k=>{const arr=g[k];const o={'期間':k,_end:qEndMonth(k)};
+    Object.keys(COLS).forEach(c=>{if(!(c in arr[0]))return;const kind=COLS[c].kind;
+      if(kind==='flow'){o[c]=arr.length===3&&arr.every(r=>r[c]!=null)?arr.reduce((s,r)=>s+r[c],0):null}
+      else{const last=arr.find(r=>r['月份']===qEndMonth(k));o[c]=last?last[c]:null}});
+    return o});
+}
+/* 增率計算（在完整序列上計算後再裁切範圍） */
+function transform(vals,kind,mode,freq){
+  if(mode==='level'||kind==='rate'||kind==='pct')return vals.slice();
+  const lag=mode==='pop'?1:(freq==='M'?12:4);
+  return vals.map((v,i)=>{const p=vals[i-lag];return(v==null||p==null||p===0)?null:+((v/p-1)*100).toFixed(2)});
+}
+function rangeBounds(allPeriods){
+  if(!allPeriods.length)return[null,null];
+  let to=S.to||lastDataMonth, from=S.from;
+  if(!S.from){if(S.range==='all')from=allPeriods[0];else{const y=+to.slice(0,4)-(+S.range),m=to.slice(5,7);from=`${y}-${m}`; if(S.freq==='M'){/* +1 month */let [yy,mm]=[y,+m+1];if(mm>12){yy++;mm=1}from=`${yy}-${String(mm).padStart(2,'0')}`}}}
+  return[from,to];
+}
+let lastDataMonth='';
+
+/* 取得某張圖的序列（含模式轉換與範圍裁切） */
+function getSeries(cfg,opts={}){
+  const isQ=cfg.src==='q'||S.freq==='Q';
+  const base=cfg.src==='q'?Q:(S.freq==='Q'?toQuarter(M):M.map(r=>({...r,'期間':r['月份'],_end:r['月份']})));
+  const mode=opts.mode||cfg.fixedMode||S.mode;
+  const periods=base.map(r=>r['期間']);
+  const out=cfg.series.map((s,i)=>{
+    const kind=s.kind||COLS[s.col]?.kind||'stock';
+    const unit0=s.unit||COLS[s.col]?.unit||'';
+    const raw=base.map(r=>s.calc?s.calc(r):r[s.col]);
+    const vals=transform(raw,kind,mode,isQ?'Q':'M');
+    const unit=(mode!=='level'&&kind!=='rate'&&kind!=='pct')?'%':unit0;
+    return{name:s.name||s.col,col:s.col,kind,unit,unit0,raw,vals,color:css(COLORS[i])};
+  });
+  const [from,to]=rangeBounds(base.map(r=>r._end));
+  const idx=base.map((r,i)=>i).filter(i=>(!from||base[i]._end>=from)&&(!to||base[i]._end<=to));
+  return{isQ,mode,periods:idx.map(i=>periods[i]),series:out.map(s=>({...s,v:idx.map(i=>s.vals[i]),full:s.vals,fullRaw:s.raw})),allPeriods:periods};
+}
+
+/* ========== 3. SVG 圖表 ========== */
+function niceTicks(min,max,n=5){
+  if(min===max){const d=Math.abs(min)*0.1||1;min-=d;max+=d}
+  const span=max-min,step0=span/n,mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  const step=[1,2,2.5,5,10].map(x=>x*mag).find(x=>span/x<=n)||10*mag;
+  const lo=Math.floor(min/step)*step,hi=Math.ceil(max/step)*step,t=[];
+  for(let v=lo;v<=hi+step/2;v+=step)t.push(+v.toFixed(10));return t;
+}
+function axisFmt(v,unit,ticks){
+  if(unit==='億'){const mx=Math.max(...(ticks||[v]).map(Math.abs));if(mx>=10000){const st=ticks&&ticks.length>1?Math.abs(ticks[1]-ticks[0])/10000:1;const dp=st>=1?0:st>=0.1?1:2;return (v/10000).toFixed(dp)+'兆'}return Math.round(v).toLocaleString()}
+  if(unit==='%'||unit==='百分點')return (Math.abs(v)<10?v.toFixed(1):v.toFixed(0))+(unit==='%'?'%':'');
+  return v.toLocaleString();
+}
+function el(tag,attrs={},parent){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+function lineChart(box,labels,series,opt={}){
+  box.innerHTML='';
+  const W=Math.max(320,box.clientWidth||600),H=opt.h||250,P={l:56,r:14,t:10,b:28};
+  const all=series.flatMap(s=>s.v).filter(v=>v!=null);
+  if(!all.length){box.innerHTML='<div class="empty">所選範圍內沒有資料（待補）</div>';return}
+  let mn=Math.min(...all),mx=Math.max(...all);
+  if(opt.zero&&mn>0)mn=0;
+  const ticks=niceTicks(mn,mx);const y0=ticks[0],y1=ticks[ticks.length-1];
+  const iw=W-P.l-P.r,ih=H-P.t-P.b,n=labels.length;
+  const X=i=>P.l+(n<=1?iw/2:i*iw/(n-1)),Y=v=>P.t+ih-(v-y0)/(y1-y0)*ih;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'},box);
+  ticks.forEach(t=>{el('line',{x1:P.l,x2:W-P.r,y1:Y(t),y2:Y(t),stroke:css('--grid'),'stroke-width':1},svg);
+    const tx=el('text',{x:P.l-6,y:Y(t)+4,'text-anchor':'end'},svg);tx.textContent=axisFmt(t,opt.unit,ticks)});
+  if(y0<0&&y1>0)el('line',{x1:P.l,x2:W-P.r,y1:Y(0),y2:Y(0),stroke:css('--text-3'),'stroke-width':1},svg);
+  if(opt.baseline!=null&&opt.baseline>y0&&opt.baseline<y1)el('line',{x1:P.l,x2:W-P.r,y1:Y(opt.baseline),y2:Y(opt.baseline),stroke:css('--text-3'),'stroke-dasharray':'3 3'},svg);
+  const every=Math.max(1,Math.ceil(n/(W/70)));
+  labels.forEach((l,i)=>{if(i%every&&i!==n-1)return;if(i!==n-1&&n-1-i<every*0.6)return;const t=el('text',{x:X(i),y:H-8,'text-anchor':'middle'},svg);t.textContent=l});
+  series.forEach(s=>{
+    let d='';s.v.forEach((v,i)=>{if(v==null){return}const prev=s.v[i-1];d+=(i===0||prev==null?'M':'L')+X(i).toFixed(1)+','+Y(v).toFixed(1)});
+    el('path',{d,fill:'none',stroke:s.color,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'},svg);
+    s.v.forEach((v,i)=>{if(v!=null&&s.v[i-1]==null&&s.v[i+1]==null)el('circle',{cx:X(i),cy:Y(v),r:4.5,fill:s.color,stroke:css('--surface'),'stroke-width':2},svg)});
+  });
+  // hover
+  const guide=el('line',{y1:P.t,y2:P.t+ih,stroke:css('--text-3'),'stroke-width':1,visibility:'hidden'},svg);
+  const dots=series.map(s=>el('circle',{r:4.5,fill:s.color,stroke:css('--surface'),'stroke-width':2,visibility:'hidden'},svg));
+  const tip=document.createElement('div');tip.className='tip';box.appendChild(tip);
+  const hit=el('rect',{x:P.l,y:P.t,width:iw,height:ih,fill:'transparent'},svg);
+  const move=e=>{const r=svg.getBoundingClientRect();const px=(e.touches?e.touches[0].clientX:e.clientX)-r.left;const sx=px*W/r.width;
+    const i=Math.max(0,Math.min(n-1,Math.round((sx-P.l)/(iw/(Math.max(1,n-1))))));
+    guide.setAttribute('x1',X(i));guide.setAttribute('x2',X(i));guide.setAttribute('visibility','visible');
+    let h=`<b>${labels[i]}</b>`;series.forEach((s,k)=>{const v=s.v[i];if(v==null){dots[k].setAttribute('visibility','hidden')}else{dots[k].setAttribute('cx',X(i));dots[k].setAttribute('cy',Y(v));dots[k].setAttribute('visibility','visible')}
+      h+=`<div><i style="background:${s.color}"></i>${s.name}：${fmt(v,s.unit)}</div>`});
+    tip.innerHTML=h;tip.style.display='block';const tw=tip.offsetWidth;let left=X(i)*r.width/W+12;if(left+tw>r.width)left=X(i)*r.width/W-tw-12;tip.style.left=Math.max(0,left)+'px';tip.style.top='6px'};
+  const leave=()=>{guide.setAttribute('visibility','hidden');dots.forEach(d=>d.setAttribute('visibility','hidden'));tip.style.display='none'};
+  hit.addEventListener('mousemove',move);hit.addEventListener('touchstart',move,{passive:true});hit.addEventListener('touchmove',move,{passive:true});hit.addEventListener('mouseleave',leave);
+}
+
+function barChart(box,labels,series,opt={}){
+  box.innerHTML='';
+  const W=Math.max(320,box.clientWidth||600),H=opt.h||250,P={l:56,r:14,t:10,b:28};
+  const all=series.flatMap(s=>s.v).filter(v=>v!=null);
+  if(!all.length){box.innerHTML='<div class="empty">所選銀行在此期間尚無資料（待補）</div>';return}
+  const ticks=niceTicks(Math.min(0,...all),Math.max(...all));const y0=ticks[0],y1=ticks[ticks.length-1];
+  const iw=W-P.l-P.r,ih=H-P.t-P.b,n=labels.length,gw=iw/n,ns=series.length;
+  const bw=Math.max(3,Math.min(26,(gw*0.8-2*(ns-1))/ns));
+  const Y=v=>P.t+ih-(v-y0)/(y1-y0)*ih;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`},box);
+  ticks.forEach(t=>{el('line',{x1:P.l,x2:W-P.r,y1:Y(t),y2:Y(t),stroke:css('--grid')},svg);const tx=el('text',{x:P.l-6,y:Y(t)+4,'text-anchor':'end'},svg);tx.textContent=axisFmt(t,opt.unit,ticks)});
+  const tip=document.createElement('div');tip.className='tip';box.appendChild(tip);
+  labels.forEach((l,i)=>{const cx=P.l+gw*i+gw/2;const t=el('text',{x:cx,y:H-8,'text-anchor':'middle'},svg);t.textContent=l;
+    const totalW=ns*bw+(ns-1)*2;
+    series.forEach((s,k)=>{const v=s.v[i];if(v==null)return;const x=cx-totalW/2+k*(bw+2);const y=Y(Math.max(0,v)),h=Math.abs(Y(v)-Y(0));
+      const r=Math.min(4,bw/2,h);
+      const p=`M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+bw-r}Q${x+bw},${y} ${x+bw},${y+r}V${y+h}Z`;
+      const bar=el('path',{d:p,fill:s.color},svg);
+      const hit=el('rect',{x:x-1,y:P.t,width:bw+2,height:ih,fill:'transparent'},svg);
+      const show=()=>{bar.setAttribute('opacity','.8');tip.innerHTML=`<b>${l}</b><div><i style="background:${s.color}"></i>${s.name}：${fmt(v,s.unit)}</div>`;tip.style.display='block';const r2=svg.getBoundingClientRect();let left=(x+bw)*r2.width/W+8;if(left+tip.offsetWidth>r2.width)left=x*r2.width/W-tip.offsetWidth-8;tip.style.left=Math.max(0,left)+'px';tip.style.top='6px'};
+      hit.addEventListener('mouseenter',show);hit.addEventListener('touchstart',show,{passive:true});hit.addEventListener('mouseleave',()=>{bar.removeAttribute('opacity');tip.style.display='none'});
+    })});
+}
+function legendHTML(series){return series.length<2?'':'<div class="legend">'+series.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')+'</div>'}
+
+/* ========== 4. 自動觀察分析 ========== */
+function pctile(arr,v){const a=arr.filter(x=>x!=null);if(!a.length||v==null)return null;return Math.round(a.filter(x=>x<=v).length/a.length*100)}
+function lastIdx(a){for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return i;return -1}
+function chg(v,p,unit){if(v==null||p==null)return null;if(unit==='%'||unit==='百分點'||unit==='指數')return{t:(v-p>=0?'+':'')+(v-p).toFixed(2)+(unit==='指數'?'':' 個百分點'),up:v>=p};return{t:(v-p>=0?'+':'')+((v/p-1)*100).toFixed(1)+'%',up:v>=p}}
+const cls=c=>c?(c.up?'up':'down'):'';
+function genericAnalysis(d){
+  const out=[];const lag=d.isQ?4:12;const per=d.isQ?'季':'月';
+  d.series.forEach(s=>{
+    const i=lastIdx(s.v);if(i<0){out.push(`${s.name}：所選範圍內沒有資料。`);return}
+    const v=s.v[i],p=s.v[i-1],y=s.v[i-lag];
+    let t=`<b>${s.name}</b> 最新（${d.periods[i]}）為 ${fmt(v,s.unit)}`;
+    const c1=chg(v,p,s.unit),c2=chg(v,y,s.unit);
+    if(c1)t+=`，較上${per} <span class="${cls(c1)}">${c1.t}</span>`;
+    if(c2)t+=`，較一年前 <span class="${cls(c2)}">${c2.t}</span>`;
+    const pc=pctile(s.full,v);if(pc!=null){const n=s.full.filter(x=>x!=null).length;t+=`；在全部 ${n} 期資料中位於第 ${pc} 百分位`;
+      const fi=lastIdx(s.full);if(fi===d.allPeriods.indexOf(d.periods[i])){const mx=Math.max(...s.full.filter(x=>x!=null)),mnn=Math.min(...s.full.filter(x=>x!=null));if(v===mx&&n>6)t+='，<b>創資料期間新高</b>';else if(v===mnn&&n>6)t+='，<b>為資料期間新低</b>'}}
+    // 三期趨勢
+    const last3=[s.v[i-2],s.v[i-1],v];if(last3.every(x=>x!=null)){if(last3[0]<last3[1]&&last3[1]<v)t+=`；已連續 2 ${per}上升`;else if(last3[0]>last3[1]&&last3[1]>v)t+=`；已連續 2 ${per}下降`}
+    out.push(t+'。');
+  });
+  return out;
+}
+const SPECIAL={
+  money(d){const a=d.series[0].v,b=d.series[1].v;const i=lastIdx(a);if(i<0||b[i]==null)return[];const g=a[i]-b[i];let k=0;for(let j=i;j>=0&&a[j]!=null&&b[j]!=null&&Math.sign(a[j]-b[j])===Math.sign(g);j--)k++;
+    return[`M1B 年增率${g>=0?'高於':'低於'} M2 ${Math.abs(g).toFixed(2)} 個百分點（${g>=0?'黃金交叉':'死亡交叉'}狀態），已持續 ${k} ${d.isQ?'季':'個月'}。${g>=0?'活期資金相對充沛，資金偏向待命或進入股市。':'資金偏向定存與準貨幣，風險偏好較保守。'}`]},
+  depShare(d){const out=[];d.series.forEach(s=>{const i=lastIdx(s.v);if(i<0)return;const f=s.v.findIndex(v=>v!=null);out.push(`${s.name}占比由 ${d.periods[f]} 的 ${s.v[f].toFixed(1)}% 變為 ${s.v[i].toFixed(1)}%（${(s.v[i]-s.v[f]>=0?'+':'')}${(s.v[i]-s.v[f]).toFixed(1)} 個百分點）。`)});return out},
+  spread(d){const s=d.series[0];const i=lastIdx(s.v);if(i<0)return[];const v=s.v[i];const vals=s.v.filter(x=>x!=null);const mx=Math.max(...vals);
+    return[`目前美元比台幣一年定存多 ${v.toFixed(2)} 個百分點；所選範圍內最大利差為 ${mx.toFixed(2)} 個百分點。${v<0.5?'利差已相當小，外幣存款的利息誘因有限，轉換主要取決於匯率預期。':v>1.5?'利差明顯，台幣定存轉美元存款的誘因強，請留意外匯存款是否同步增加。':'利差中等。'}`]},
+  flowIndex(d){const r=[];d.series.forEach(s=>{const i=lastIdx(s.v);if(i>=0)r.push([s.name,s.v[i]])});r.sort((a,b)=>b[1]-a[1]);return r.length>1?[`所選範圍內成長最快的是「${r[0][0]}」（指數 ${r[0][1].toFixed(1)}），最慢的是「${r[r.length-1][0]}」（指數 ${r[r.length-1][1].toFixed(1)}）。`]:[]},
+  rates(d){const t=d.series[0].v,u=d.series[1].v;const i=lastIdx(u);if(i<0)return[];return[`美元定存利率 ${u[i]?.toFixed(2)}%，${t[i]!=null?`台幣定存利率 ${t[i].toFixed(2)}%。`:'台幣同期資料待更新。'}`]}
+};
+function analysisHTML(id,d){
+  let items=[];
+  if(['share','index'].includes(CHARTS[id].type)){items=SPECIAL[id]?SPECIAL[id](d):[]}
+  else{items=genericAnalysis(d);if(SPECIAL[id])items=items.concat(SPECIAL[id](d))}
+  const mine=CMT.filter(c=>c['指標代號']===CHARTS[id].code||c['指標代號']===id);
+  let h=`<div class="analysis"><div class="h">🔍 觀察分析（依資料自動產生）</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  h+=`<div class="mine"><div class="h">📝 我的評論</div>${mine.length?'<ul>'+mine.map(c=>`<li><b>${esc(c['期間'])}</b>：${esc(c['評論'])}</li>`).join('')+'</ul>':`<span class="note">尚無評論。可在 data/comments.csv 新增一列：指標代號填「${CHARTS[id].code}」。</span>`}</div></div>`;
+  return h;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ========== 5. 繪製各卡片 ========== */
+function coverage(d){
+  const cov=d.series.map(s=>{const f=s.full.findIndex(v=>v!=null),l=lastIdx(s.full);return f<0?null:[d.allPeriods[f],d.allPeriods[l],s.full.filter(v=>v!=null).length/(l-f+1)]}).filter(Boolean);
+  if(!cov.length)return'<span class="badge warn">待補</span>';
+  const f=cov.map(c=>c[0]).sort()[0],l=cov.map(c=>c[1]).sort().pop(),sparse=cov.some(c=>c[2]<0.9);
+  return `<span class="badge">資料 ${f} ～ ${l}</span>${sparse?'<span class="badge warn">部分期間待補</span>':''}`;
+}
+function cardShell(id){
+  const c=CHARTS[id];
+  return `<div class="card" id="card-${id}"><h3><span class="code">${c.code}</span>${c.title}</h3><div class="meta" id="meta-${id}"></div><div id="lg-${id}"></div><div class="chart" id="ch-${id}"></div>
+  <details class="help"><summary>📖 使用說明</summary><div>${c.help}</div></details><div id="an-${id}"></div></div>`;
+}
+function renderChart(id){
+  const c=CHARTS[id];const box=document.getElementById('ch-'+id);if(!box)return;
+  const meta=document.getElementById('meta-'+id),lg=document.getElementById('lg-'+id),an=document.getElementById('an-'+id);
+  if(c.type==='bank'||c.type==='bankgroup'){renderBank(id);return}
+  let d=getSeries(c,(c.type==='share'||c.type==='index')?{mode:'level'}:{});
+  let unitLabel=d.series[0].unit;
+  if(c.type==='share'){
+    const tot=d.periods.map((_,i)=>sum(...d.series.map(s=>s.v[i])));
+    const totF=d.allPeriods.map((_,i)=>sum(...d.series.map(s=>s.full[i])));
+    d.series=d.series.map(s=>({...s,unit:'%',v:s.v.map((v,i)=>tot[i]?v/tot[i]*100:null),full:s.full.map((v,i)=>totF[i]?v/totF[i]*100:null)}));unitLabel='%';
+  }
+  if(c.type==='index'){
+    d.series=d.series.map(s=>{const f=s.v.findIndex(v=>v!=null);const b=f<0?null:s.v[f];return{...s,unit:'指數',v:s.v.map(v=>v==null||!b?null:v/b*100),full:s.full}});unitLabel='指數';
+  }
+  const modeNote=(c.fixedMode||c.type)?'':(S.mode==='level'?'':S.mode==='yoy'?'（年增率 %）':`（${d.isQ?'季':'月'}增率 %）`);
+  meta.innerHTML=`${d.isQ?'季資料':'月資料'}　單位：${unitLabel==='億'?'新台幣億元':unitLabel}${modeNote} ${coverage(d)}`;
+  lg.innerHTML=legendHTML(d.series);
+  lineChart(box,d.periods,d.series,{unit:unitLabel,baseline:c.type==='index'?100:null});
+  an.innerHTML=analysisHTML(id,d);
+}
+
+/* 各銀行 */
+function visibleBanks(){
+  return BANKS.filter(b=>S.banksSel.has(b['代號']));
+}
+function bankPeriods(){return [...new Set(B.map(r=>r['期間']))].sort()}
+function renderBank(id){
+  const c=CHARTS[id];const box=document.getElementById('ch-'+id),meta=document.getElementById('meta-'+id),lg=document.getElementById('lg-'+id),an=document.getElementById('an-'+id);
+  let periods=bankPeriods();
+  const [from,to]=rangeBounds(periods.map(qEndMonth));
+  periods=periods.filter(p=>{const e=qEndMonth(p);return(!from||e>=from)&&(!to||e<=to)});
+  if(c.type==='bankgroup'){
+    const groups=['公股','民營'];
+    const series=groups.map((g,k)=>{const members=BANKS.filter(b=>b['類別']===g);
+      const v=periods.map(p=>{const vals=members.map(b=>{const r=B.find(x=>x['期間']===p&&x['代號']===b['代號']);return r?r[c.field]:null});return vals.every(x=>x!=null)?vals.reduce((a,b)=>a+b,0):null});
+      return{name:g+'銀行合計（'+members.length+' 家）',v,unit:'億',color:css(COLORS[k])}});
+    meta.innerHTML=`季資料　單位：新台幣億元`;lg.innerHTML=legendHTML(series);
+    barChart(box,periods,series,{unit:'億'});
+    if(series.every(s=>s.v.every(v=>v==null))){box.innerHTML='<div class="empty">需各組所有銀行同一期資料都齊全才會加總。目前民營 8 家、公股 8 家資料尚未補齊。</div>'}
+    an.innerHTML=`<div class="analysis"><div class="h">🔍 觀察分析</div><ul><li>公股銀行資料尚未納入；依金管會統計，八大公股銀行總存款於 2026 年 4 月底合計約 29.13 兆元、市占約 44%（新聞報導），可作為參考基準。</li></ul></div>`;
+    return;
+  }
+  const banks=visibleBanks();
+  const allBankColors=BANKS.map(b=>b['代號']);
+  const series=banks.map(b=>{const i=allBankColors.indexOf(b['代號']);return{name:b['銀行名稱'],id:b['代號'],unit:'億',color:css(COLORS[i%8]),
+    v:periods.map(p=>{const r=B.find(x=>x['期間']===p&&x['代號']===b['代號']);return r?r[c.field]:null})}});
+  // 顏色依銀行固定：用追蹤中的順序指派
+  const tracked=BANKS.filter(b=>b['追蹤中']==='是').map(b=>b['代號']);
+  series.forEach(s=>{const k=tracked.indexOf(s.id);s.color=css(COLORS[(k>=0?k:4+BANKS.findIndex(b=>b['代號']===s.id))%8])});
+  meta.innerHTML=`季資料　單位：新台幣億元`;
+  lg.innerHTML=legendHTML(series);
+  if(!series.length){box.innerHTML='<div class="empty">請在上方勾選銀行</div>';an.innerHTML='';return}
+  barChart(box,periods,series,{unit:'億'});
+  // 分析
+  const items=[];
+  series.forEach(s=>{const i=lastIdx(s.v);if(i<0){items.push(`${s.name}：${c.field}待補。`);return}
+    const prevI=(()=>{for(let j=i-1;j>=0;j--)if(s.v[j]!=null)return j;return -1})();
+    let t=`<b>${s.name}</b>（${periods[i]}）${fmt(s.v[i],'億')}`;
+    if(prevI>=0){const g=(s.v[i]/s.v[prevI]-1)*100;t+=`，較 ${periods[prevI]} <span class="${g>=0?'up':'down'}">${g>=0?'+':''}${g.toFixed(1)}%</span>`}
+    items.push(t+'。')});
+  const withData=series.map(s=>{const i=lastIdx(s.v);if(i<0)return null;const prevI=(()=>{for(let j=i-1;j>=0;j--)if(s.v[j]!=null)return j;return -1})();return prevI<0?null:[s.name,(s.v[i]/s.v[prevI]-1)*100]}).filter(Boolean).sort((a,b)=>b[1]-a[1]);
+  if(withData.length>1)items.push(`成長最快：${withData[0][0]}（${withData[0][1].toFixed(1)}%）；最慢：${withData[withData.length-1][0]}（${withData[withData.length-1][1].toFixed(1)}%）。`);
+  if(id==='bankTrust'){series.forEach(s=>{const dep=B.filter(r=>r['代號']===s.id&&r['存款餘額']!=null&&r['信託資產']!=null).sort((a,b)=>a['期間']<b['期間']?-1:1);if(dep.length>=2){const a=dep[dep.length-2],b=dep[dep.length-1];const gd=(b['存款餘額']/a['存款餘額']-1)*100,gt=(b['信託資產']/a['信託資產']-1)*100;items.push(`${s.name}：信託資產成長 ${gt.toFixed(1)}%，${gt>gd?'高於':'低於'}存款成長 ${gd.toFixed(1)}%，${gt>gd?'財管轉換能力較強。':'資金較多停留在存款。'}信託資產約為存款的 ${(b['信託資產']/b['存款餘額']*100).toFixed(0)}%。`)}})}
+  const mine=CMT.filter(x=>x['指標代號']===c.code);
+  an.innerHTML=`<div class="analysis"><div class="h">🔍 觀察分析（依資料自動產生）</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul><div class="mine"><div class="h">📝 我的評論</div>${mine.length?'<ul>'+mine.map(x=>`<li><b>${esc(x['期間'])}</b>：${esc(x['評論'])}</li>`).join('')+'</ul>':`<span class="note">尚無評論。可在 data/comments.csv 新增一列：指標代號填「${c.code}」。</span>`}</div></div>`;
+}
+function renderBankPicker(){
+  const pick=document.getElementById('bankpick');
+  pick.innerHTML=['公股','民營'].map(g=>`<span><b>${g}：</b></span>`+BANKS.filter(b=>b['類別']===g).map(b=>`<label><input type="checkbox" data-bank="${b['代號']}" ${S.banksSel.has(b['代號'])?'checked':''}> ${b['銀行名稱']}</label>`).join('')).join('<span style="flex-basis:100%"></span>');
+  pick.querySelectorAll('input').forEach(i=>i.onchange=()=>{i.checked?S.banksSel.add(i.dataset.bank):S.banksSel.delete(i.dataset.bank);['bankDep','bankTrust','bankFee'].forEach(renderChart)});
+  const have=new Set(B.filter(r=>r['存款餘額']!=null).map(r=>r['代號']));
+  const tracked=BANKS.filter(b=>b['追蹤中']==='是');
+  document.getElementById('bankStatus').innerHTML=`資料狀態：目前追蹤 ${tracked.map(b=>b['銀行名稱']+(have.has(b['代號'])?'（已有部分資料）':'（待補）')).join('、')}。其他銀行列在名單中，補上資料後即可勾選比較。`;
+}
+function applyBankGroup(){
+  S.banksSel=new Set(BANKS.filter(b=>S.bankgroup==='all'||(S.bankgroup==='tracked'?b['追蹤中']==='是':b['類別']===S.bankgroup)).map(b=>b['代號']));
+}
+
+/* KPI */
+function renderKPIs(){
+  const latest=(col)=>{for(let i=M.length-1;i>=0;i--)if(M[i][col]!=null)return i;return -1};
+  const card=(k,col,unit)=>{const i=latest(col);if(i<0)return'';const v=M[i][col];const y=M[i-12]?.[col];const c=y!=null?chg(v,y,unit==='%'?'%':'億'):null;
+    return `<div class="kpi"><div class="k">${k}</div><div class="v">${fmt(v,unit)}</div><div class="d">${M[i]['月份']}　${c?`年增 <span class="${cls(c)}">${c.t}</span>`:''}</div></div>`};
+  let h=card('存款總額','存款總額','億')+card('外匯存款','外匯存款','億')+card('證券劃撥存款','證券劃撥存款','億');
+  const i=latest('M2年增率');if(i>=0){const g=M[i]['M1B年增率']-M[i]['M2年增率'];h+=`<div class="kpi"><div class="k">M1B − M2 年增率差</div><div class="v ${g>=0?'up':'down'}">${g>=0?'+':''}${g.toFixed(2)}</div><div class="d">${M[i]['月份']}　${g>=0?'黃金交叉':'死亡交叉'}（百分點）</div></div>`}
+  const j=(()=>{for(let k=M.length-1;k>=0;k--)if(M[k]['美元一年定存利率']!=null&&M[k]['台幣一年定存利率']!=null)return k;return -1})();
+  if(j>=0){const sp=M[j]['美元一年定存利率']-M[j]['台幣一年定存利率'];h+=`<div class="kpi"><div class="k">美元 − 台幣 一年定存利差</div><div class="v">${sp.toFixed(2)}</div><div class="d">${M[j]['月份']}　百分點</div></div>`}
+  h+=card('加權股價指數','加權股價指數','點');
+  document.getElementById('kpis').innerHTML=h;
+}
+
+/* 資料表 */
+function tableData(){
+  if(S.tbl==='b'){const cols=['期間','代號','銀行名稱','類別','存款餘額','信託資產','財管手續費收入','資料來源','備註'];
+    return{cols,rows:B.map(r=>{const b=BANKS.find(x=>x['代號']===r['代號'])||{};return cols.map(c=>c==='銀行名稱'?b['銀行名稱']:c==='類別'?b['類別']:r[c])})}}
+  const isQ=S.tbl==='q'||S.freq==='Q';
+  const base=S.tbl==='q'?Q:(S.freq==='Q'?toQuarter(M):M.map(r=>({...r,'期間':r['月份'],_end:r['月份']})));
+  const cols=['期間',...Object.keys(base[0]||{}).filter(k=>k in COLS)];
+  const [from,to]=rangeBounds(base.map(r=>r._end));
+  const keep=base.map((r,i)=>i).filter(i=>(!from||base[i]._end>=from)&&(!to||base[i]._end<=to));
+  const rows=keep.map(i=>cols.map(c=>{if(c==='期間')return base[i]['期間'];const kind=COLS[c].kind;
+    const all=base.map(r=>r[c]);const v=transform(all,kind,S.mode,isQ?'Q':'M')[i];return v}));
+  const head=cols.map(c=>c==='期間'?c:(S.mode!=='level'&&!['rate','pct'].includes(COLS[c].kind)?c+(S.mode==='yoy'?'(年增%)':'(期增%)'):c));
+  return{cols:head,rows};
+}
+function renderTable(){
+  const {cols,rows}=tableData();
+  document.getElementById('tbl').innerHTML='<thead><tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>'+rows.slice().reverse().map(r=>'<tr>'+r.map(v=>`<td>${v==null||v===''?'<span style="color:var(--text-3)">—</span>':(typeof v==='number'?v.toLocaleString('zh-TW',{maximumFractionDigits:2}):esc(v))}</td>`).join('')+'</tr>').join('')+'</tbody>';
+}
+document.getElementById('dl').onclick=()=>{const {cols,rows}=tableData();const csv='﻿'+[cols,...rows].map(r=>r.map(v=>v==null?'':(/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':v)).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='台灣資金流向_'+S.tbl+'_'+new Date().toISOString().slice(0,10)+'.csv';a.click()};
+
+function renderSources(){
+  document.getElementById('srcTable').innerHTML='<thead><tr><th>指標</th><th>內容</th><th>來源</th><th>目前涵蓋期間</th><th>狀態／待補</th></tr></thead><tbody>'+SOURCES.map(s=>`<tr><td>${s[0]}</td><td>${s[1]}</td><td><a href="${s[3]}" target="_blank" rel="noopener">${s[2]}</a></td><td>${s[4]}</td><td>${s[5]}</td></tr>`).join('')+'</tbody>';
+  document.getElementById('lastUpdate').textContent='月資料最新月份：'+lastDataMonth+'。';
+}
+
+/* ========== 6. 控制列 ========== */
+function renderAll(){
+  document.getElementById('popBtn').textContent=S.freq==='Q'?'季增率':'月增率';
+  Object.keys(CHARTS).forEach(renderChart);renderTable();
+}
+document.querySelectorAll('.seg[data-ctl]').forEach(seg=>{
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=seg.dataset.ctl;
+    seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));S[k]=b.dataset.v;
+    if(k==='range'){S.from=null;S.to=null;document.getElementById('from').value='';document.getElementById('to').value=''}
+    if(k==='bankgroup'){applyBankGroup();renderBankPicker();['bankDep','bankTrust','bankFee'].forEach(renderChart);return}
+    if(k==='tbl'){renderTable();return}
+    renderAll()});
+});
+['from','to'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{S[id]=e.target.value||null;
+  document.querySelectorAll('.seg[data-ctl=range] button').forEach(x=>x.classList.remove('on'));renderAll()}));
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>Object.keys(CHARTS).forEach(renderChart),200)});
+
+/* ========== 7. 載入資料 ========== */
+async function load(){
+  const v='?v='+Date.now();
+  const get=f=>fetch('data/'+f+v).then(r=>{if(!r.ok)throw new Error(f+' 讀取失敗（'+r.status+'）');return r.text()}).then(parseCSV);
+  try{
+    const [m,q,b,banks,cm]=await Promise.all([get('data_monthly.csv'),get('data_quarterly.csv'),get('data_banks.csv'),get('banks.csv'),get('comments.csv').catch(()=>[])]);
+    M=m.map(r=>{const o={'月份':r['月份']};Object.keys(r).forEach(k=>{if(k!=='月份')o[k]=num(r[k])});return o}).filter(r=>/^\d{4}-\d{2}$/.test(r['月份'])).sort((a,b)=>a['月份']<b['月份']?-1:1);
+    Q=q.map(r=>{const o={'期間':r['季別'],_end:qEndMonth(r['季別'])};Object.keys(r).forEach(k=>{if(k!=='季別')o[k]=num(r[k])});return o}).filter(r=>/^\d{4}Q[1-4]$/.test(r['期間'])).sort((a,b)=>a['期間']<b['期間']?-1:1);
+    B=b.map(r=>({...r,'存款餘額':num(r['存款餘額']),'信託資產':num(r['信託資產']),'財管手續費收入':num(r['財管手續費收入'])})).filter(r=>/^\d{4}Q[1-4]$/.test(r['期間']));
+    BANKS=banks;CMT=cm;
+    for(let i=M.length-1;i>=0;i--){if(['存款總額','M2年增率','外匯存款'].some(c=>M[i][c]!=null)){lastDataMonth=M[i]['月份'];break}}
+  }catch(err){
+    const msg=document.getElementById('loadMsg');msg.style.display='block';
+    msg.innerHTML='無法讀取資料檔：'+esc(err.message)+'<br>如果你是直接用滑鼠雙擊開啟 index.html，瀏覽器會擋住資料讀取，這是正常的。請改用上線後的網址（GitHub Pages）開啟，或參考部署教學中的「本機預覽」方法。';
+    return;
+  }
+  document.querySelectorAll('.grid[data-charts]').forEach(g=>{g.innerHTML=g.dataset.charts.split(',').map(cardShell).join('')});
+  applyBankGroup();renderBankPicker();renderKPIs();renderSources();renderAll();
+}
+load();
+</script>
+</body>
+</html>

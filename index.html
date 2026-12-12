@@ -87,6 +87,29 @@ table.data th{color:var(--text-2);font-weight:600;position:sticky;top:0;backgrou
 .btn:hover{border-color:var(--accent)}
 .src td,.src th{text-align:left!important;white-space:normal!important;vertical-align:top}
 .note{font-size:13px;color:var(--text-2)}
+p.srcline{margin:6px 0 0;padding-top:6px;border-top:1px dotted var(--line);font-size:12.5px;color:var(--text-2)}
+p.srcline a{margin-right:10px}
+.kpi{position:relative}
+.kpi .k{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.srcico{position:relative;display:inline-block;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);color:var(--text-2);font-size:11px;line-height:16px;text-align:center;cursor:help;flex:none}
+.srcico .pop{display:none;position:absolute;right:-6px;top:16px;padding-top:8px;z-index:30;text-align:left}
+.srcico .pop div{background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.15);border-radius:8px;padding:8px 10px;width:240px;font-size:12.5px;line-height:1.5;color:var(--text)}
+.srcico:hover .pop,.srcico:focus-within .pop{display:block}
+.kpi .d .hl{font-weight:650}
+.causemap svg text{font-size:12px}
+.causemap .node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.causemap .node.drv rect{fill:var(--surface-2)}
+.causemap .node text.t{fill:var(--text);font-weight:600;font-size:13px}
+.causemap .node text.v{fill:var(--text-2);font-size:12px}
+.causemap .edge{cursor:pointer}
+.causemap .elabel{fill:var(--text-2);font-size:11px}
+table.ll{border-collapse:collapse;width:100%;font-size:13px}
+table.ll th,table.ll td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.ll tr.sel td{background:var(--surface-2)}
+table.ll tr{cursor:pointer}
+.strength{display:inline-block;min-width:44px;text-align:center;border-radius:999px;padding:0 6px;font-size:12px}
+.st-strong{background:#d9ecff;color:#0e3d7e}.st-mid{background:#e8f3e8;color:#1f5d1f}.st-weak{background:var(--surface-2);color:var(--text-3)}
+.st-neg{background:#fde4e4;color:#8a1f1f}
 footer{color:var(--text-3);font-size:12.5px;text-align:center;padding:30px 10px}
 </style>
 </head>
@@ -95,7 +118,7 @@ footer{color:var(--text-3);font-size:12.5px;text-align:center;padding:30px 10px}
   <h1>台灣資金流向儀表板</h1>
   <p>觀察銀行取得資金的動向，以及資金如何在存款、證券戶、投信基金、保險與銀行信託之間移動。數字單位除另註明外為新台幣億元。</p>
   <nav class="toc">
-    <a href="#kpi">重點數字</a><a href="#flow">家庭資金去哪裡</a><a href="#l1">① 銀行收到多少錢</a><a href="#l2">② 各家銀行</a><a href="#l3">③ 錢去了哪裡</a><a href="#l4">④ 利率與報酬</a><a href="#l5">⑤ 財管成果</a><a href="#table">資料表</a><a href="#sources">資料來源</a>
+    <a href="#kpi">重點數字</a><a href="#flow">家庭資金去哪裡</a><a href="#cause">因果關係</a><a href="#l1">① 銀行收到多少錢</a><a href="#l2">② 各家銀行</a><a href="#l3">③ 錢去了哪裡</a><a href="#l4">④ 利率與報酬</a><a href="#l5">⑤ 財管成果</a><a href="#table">資料表</a><a href="#sources">資料來源</a>
   </nav>
 </header>
 
@@ -114,7 +137,7 @@ footer{color:var(--text-3);font-size:12.5px;text-align:center;padding:30px 10px}
 
   <section class="layer" id="kpi">
     <h2>重點數字</h2>
-    <p class="sub">各指標最新一期數值與年增率（不受上方篩選影響）。</p>
+    <p class="sub" id="kpiSub"></p>
     <div class="kpis" id="kpis"></div>
   </section>
 
@@ -122,6 +145,21 @@ footer{color:var(--text-3);font-size:12.5px;text-align:center;padding:30px 10px}
     <h2>家庭資金去哪裡</h2>
     <p class="sub">把各管道的規模換算成指數，比較誰長得快。每條線以「所選範圍內第一筆資料 = 100」計算。</p>
     <div class="grid" data-charts="flowIndex"></div>
+  </section>
+
+  <section class="layer" id="cause">
+    <h2>資金流向因果關係</h2>
+    <p class="sub">把「誘因 → 資金活化 → 去向」串成一張圖。箭頭粗細代表歷史資料中的關聯強度，標示「領先 N 個月」代表左側指標的變化，通常比右側早 N 個月出現。相關不等於因果，請搭配使用說明判讀。關聯強度依上方「範圍」重新計算（建議選 5 年以上）。</p>
+    <div class="card causemap" id="card-causeMap">
+      <h3><span class="code">因果</span>資金流向因果圖（點選箭頭或下表查看細節）</h3>
+      <div class="meta" id="meta-causeMap"></div>
+      <div class="chart" id="ch-causeMap"></div>
+      <div style="margin-top:10px" class="tablewrap"><table class="ll" id="llTable"></table></div>
+      <div style="margin-top:12px"><div class="meta" id="llTitle"></div><div id="lg-llChart"></div><div class="chart" id="ch-llChart"></div></div>
+      <details class="help"><summary>📖 使用說明</summary><div id="help-causeMap"></div></details>
+      <div id="an-causeMap"></div>
+    </div>
+    <div class="grid" style="margin-top:16px" data-charts="deltaFlow"></div>
   </section>
 
   <section class="layer" id="l1">
@@ -144,8 +182,8 @@ footer{color:var(--text-3);font-size:12.5px;text-align:center;padding:30px 10px}
 
   <section class="layer" id="l3">
     <h2>③ 錢去了哪裡</h2>
-    <p class="sub">與銀行財管競爭的管道：證券戶、投信基金（含 ETF）、壽險。</p>
-    <div class="grid" data-charts="sec,fund,life"></div>
+    <p class="sub">與銀行財管競爭（或互補）的管道：證券戶、基金（境內／境外）、ETF、壽險。基金與 ETF 是交易方式完全不同的商品，分開呈現。</p>
+    <div class="grid" data-charts="sec,fund,etf,fundEtf,life"></div>
   </section>
 
   <section class="layer" id="l4">
@@ -185,6 +223,9 @@ footer{color:var(--text-3);font-size:12.5px;text-align:center;padding:30px 10px}
 <script>
 "use strict";
 /* ========== 1. 指標設定（說明文字可在此修改） ========== */
+const sum=(...a)=>a.some(v=>v==null)?null:a.reduce((x,y)=>x+y,0);
+const fundExMMF=r=>(r['境內基金規模']==null||r['境內貨幣市場基金']==null)?null:r['境內基金規模']-r['境內貨幣市場基金'];
+const fundAll=r=>{const a=fundExMMF(r);return(a==null||r['境外基金規模']==null)?null:a+r['境外基金規模']};
 const COLORS=['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'];
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
@@ -193,7 +234,7 @@ const COLS={
   '存款總額':{unit:'億',kind:'stock'}, '活期性存款':{unit:'億',kind:'stock'}, '定期性存款':{unit:'億',kind:'stock'},
   '外匯存款':{unit:'億',kind:'stock'}, '郵政儲金':{unit:'億',kind:'stock'},
   'M1B年增率':{unit:'%',kind:'pct'}, 'M2年增率':{unit:'%',kind:'pct'}, 'M1B':{unit:'億',kind:'stock'}, 'M2':{unit:'億',kind:'stock'},
-  '證券劃撥存款':{unit:'億',kind:'stock'}, '投信基金規模':{unit:'億',kind:'stock'}, '壽險保費收入':{unit:'億',kind:'flow'},
+  '證券劃撥存款':{unit:'億',kind:'stock'}, '境內基金規模':{unit:'億',kind:'stock'}, '境內貨幣市場基金':{unit:'億',kind:'stock'}, 'ETF規模':{unit:'億',kind:'stock'}, '境外基金規模':{unit:'億',kind:'stock'}, '壽險保費收入':{unit:'億',kind:'flow'},
   '台幣一年定存利率':{unit:'%',kind:'rate'}, '美元一年定存利率':{unit:'%',kind:'rate'}, '聯邦基金利率':{unit:'%',kind:'rate'},
   '加權股價指數':{unit:'點',kind:'stock'}, '上市成交值':{unit:'億',kind:'flow'},
   '本國銀行存款加權平均利率':{unit:'%',kind:'rate'}, '本國銀行放款加權平均利率':{unit:'%',kind:'rate'},
@@ -201,99 +242,118 @@ const COLS={
 };
 
 const CHARTS={
- flowIndex:{code:'總覽',title:'各管道資金規模指數（範圍起點 = 100）',type:'index',
-   series:[{name:'台幣存款（活期＋定期）',calc:r=>sum(r['活期性存款'],r['定期性存款']),kind:'stock'},{col:'外匯存款'},{col:'證券劃撥存款'},{col:'投信基金規模'}],
-   help:`<p><b>這是什麼：</b>把台幣存款、外匯存款、證券劃撥存款、投信基金規模四個管道，各自以所選範圍內第一筆資料設為 100，畫在同一張圖上。</p>
-   <p><b>怎麼看：</b>線越陡代表該管道吸金越快。若「證券劃撥」或「投信基金」的線明顯高於「台幣存款」，表示家庭資金正從銀行流向證券戶與 ETF，這通常就是銀行財管 AUM 成長放緩的原因。</p>
-   <p><b>注意：</b>各條線的起點可能不同（資料起始月份不同），比較時請以相同期間為準；指數只比較成長速度，不比較絕對規模。投信基金規模目前只有少數幾期資料，以點顯示。</p>`},
- dep:{code:'1-1',title:'全體貨幣機構存款（依類別）',series:[{col:'活期性存款'},{col:'定期性存款'},{col:'外匯存款'},{col:'郵政儲金'}],
+ flowIndex:{refs:[['中央銀行統計資料庫','https://cpx.cbc.gov.tw/'],['中央銀行－證券劃撥存款','https://www.cbc.gov.tw/tw/lp-974-1.html'],['投信投顧公會','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01']],code:'總覽',title:'各管道資金規模指數（範圍起點 = 100）',type:'index',
+   series:[{name:'台幣存款（活期＋定期）',calc:r=>sum(r['活期性存款'],r['定期性存款']),kind:'stock'},{col:'外匯存款'},{col:'證券劃撥存款'},{name:'基金（境內非貨幣＋境外）',calc:fundAll,kind:'stock'},{col:'ETF規模',name:'ETF'}],
+   help:`<p><b>這是什麼：</b>把台幣存款、外匯存款、證券劃撥存款、基金、ETF 五個管道，各自以所選範圍內第一筆資料設為 100，畫在同一張圖上。</p>
+   <p><b>怎麼看：</b>線越陡代表該管道吸金越快。「基金」主要透過銀行信託等通路銷售，是銀行財管 AUM 的核心；「ETF」主要透過證券戶買賣。若 ETF 線遠高於基金線，代表投資資金繞過銀行通路，這通常就是銀行財管 AUM 成長放緩的原因。</p>
+   <p><b>注意：</b>各條線的起點可能不同（資料起始月份不同），比較時請以相同期間為準；指數只比較成長速度，不比較絕對規模。基金與 ETF 規模包含淨值漲跌，不全是新資金流入。</p>`},
+ dep:{refs:[['中央銀行統計資料庫－重要金融指標（EF03）','https://cpx.cbc.gov.tw/']],code:'1-1',title:'全體貨幣機構存款（依類別）',series:[{col:'活期性存款'},{col:'定期性存款'},{col:'外匯存款'},{col:'郵政儲金'}],
    extra:'存款總額',
    help:`<p><b>這是什麼：</b>全體貨幣機構（銀行、信合社、農漁會、郵政）的存款月底餘額，依活期性、定期性、外匯存款、郵政儲金分類。</p>
    <p><b>怎麼看：</b>總額代表銀行體系可運用的資金量；結構代表資金的「待命程度」。活期性存款增加通常代表資金準備移動（例如進股市），定期性存款增加代表資金偏好穩定收益。</p>
    <p><b>和財管的關係：</b>存款增加但財管 AUM 沒跟上，代表客戶把錢留在帳上而不是買理財商品；存款增速放緩，則可能是資金被證券戶或保險吸走。</p>
    <p><b>來源：</b>中央銀行統計資料庫 EF03（重要金融指標－存款），單位億元。</p>`},
- depShare:{code:'1-1',title:'存款結構占比',type:'share',series:[{col:'活期性存款'},{col:'定期性存款'},{col:'外匯存款'},{col:'郵政儲金'}],
+ depShare:{refs:[['中央銀行統計資料庫－重要金融指標（EF03）','https://cpx.cbc.gov.tw/']],code:'1-1',title:'存款結構占比',type:'share',series:[{col:'活期性存款'},{col:'定期性存款'},{col:'外匯存款'},{col:'郵政儲金'}],
    help:`<p><b>這是什麼：</b>四類存款各占四者合計的比例（%）。</p>
    <p><b>怎麼看：</b>活期性占比上升＝資金變得更「活」，常伴隨股市熱絡；定期性占比上升＝升息或避險期間資金鎖定；外匯存款占比上升＝美元利率吸引力高或出口商收入增加。</p>
    <p><b>注意：</b>此圖固定顯示占比，不受「數值」切換影響。</p>`},
- fx:{code:'1-2',title:'外匯存款餘額',series:[{col:'外匯存款'}],
+ fx:{refs:[['中央銀行統計資料庫－重要金融指標（EF03）','https://cpx.cbc.gov.tw/']],code:'1-2',title:'外匯存款餘額',series:[{col:'外匯存款'}],
    help:`<p><b>這是什麼：</b>國內貨幣機構的外幣存款，以新台幣計價的月底餘額。</p>
    <p><b>怎麼看：</b>外匯存款同時受「新台幣匯率」影響：新台幣升值時，即使外幣金額不變，換算後也會變少。請搭配 4-3「美元減台幣利差」一起看：利差拉大時，資金傾向轉入美元存款。</p>
    <p><b>和財管的關係：</b>外幣存款是銀行推外幣保單、海外債的重要資金池。</p>`},
- money:{code:'1-3',title:'M1B 與 M2 年增率',series:[{col:'M1B年增率'},{col:'M2年增率'}],fixedMode:'level',
+ money:{refs:[['中央銀行統計資料庫－貨幣總計數（EF15）','https://cpx.cbc.gov.tw/']],code:'1-3',title:'M1B 與 M2 年增率',series:[{col:'M1B年增率'},{col:'M2年增率'}],fixedMode:'level',
    help:`<p><b>這是什麼：</b>M1B＝通貨＋支票＋活期＋活期儲蓄存款；M2＝M1B＋定期存款、外匯存款、郵政儲金等準貨幣。這裡用央行公布的日平均年增率。</p>
    <p><b>怎麼看：</b>M1B 年增率高於 M2（俗稱黃金交叉）表示定存轉活存，市場資金較積極；低於 M2（死亡交叉）表示資金轉趨保守。</p>
    <p><b>注意：</b>央行曾表示，支付工具多元化後，活存與定存可以快速移動，不建議單獨用 M1B 與 M2 的交叉判斷股市動能，宜與其他指標搭配。此圖固定顯示年增率。</p>`},
- postal:{code:'1-4',title:'郵政儲金餘額',series:[{col:'郵政儲金'}],
+ postal:{refs:[['中央銀行統計資料庫－重要金融指標（EF03）','https://cpx.cbc.gov.tw/']],code:'1-4',title:'郵政儲金餘額',series:[{col:'郵政儲金'}],
    help:`<p><b>這是什麼：</b>中華郵政儲匯處吸收的儲金月底餘額。</p>
    <p><b>怎麼看：</b>郵政儲金是銀行存款的直接競爭者，客群偏保守。成長停滯或下降，代表保守資金也開始移往其他管道。</p>`},
- bankDep:{code:'2-1',title:'各銀行存款餘額',type:'bank',field:'存款餘額',
+ bankDep:{refs:[['金管會銀行局－本國銀行資產負債簡表','https://data.gov.tw/dataset/28781']],code:'2-1',title:'各銀行存款餘額',type:'bank',field:'存款餘額',
    help:`<p><b>這是什麼：</b>各銀行（全行）存款餘額，季底或年底資料。</p>
    <p><b>怎麼看：</b>比較各銀行之間的成長速度與市占變化。存款成長快但信託資產（2-2）成長慢的銀行，代表客戶資金停在存款、尚未轉成財管商品，是財管轉換的機會。</p>
    <p><b>來源：</b>央行《金融機構業務概況年報》表 1.1、各銀行財報（公開資訊觀測站）。</p>`},
- bankTrust:{code:'2-2',title:'各銀行信託資產',type:'bank',field:'信託資產',
+ bankTrust:{refs:[['中央銀行－金融機構業務概況年報 表1.1','https://www.cbc.gov.tw/tw/lp-977-1.html'],['中央銀行－各本國銀行資產負債表(全行)','https://data.gov.tw/dataset/10727']],code:'2-2',title:'各銀行信託資產',type:'bank',field:'信託資產',
    help:`<p><b>這是什麼：</b>各銀行資產負債表外項目中的「信託資產」，包含特定金錢信託（基金、海外債等）、保管等信託業務。</p>
    <p><b>怎麼看：</b>這是最接近「各銀行財管 AUM」的公開數字。信託資產年增率高於存款年增率，代表該行財管轉換能力較強。</p>
    <p><b>注意：</b>信託資產也包含員工持股、保管等非財管項目，各行業務組合不同，跨行比較時請留意。</p>`},
- bankGroup:{code:'2-1',title:'公股與民營：存款合計比較',type:'bankgroup',field:'存款餘額',
+ bankGroup:{refs:[['金管會銀行局－本國銀行資產負債簡表','https://data.gov.tw/dataset/28781']],code:'2-1',title:'公股與民營：存款合計比較',type:'bankgroup',field:'存款餘額',
    help:`<p><b>這是什麼：</b>將公股銀行（八大行庫）與民營銀行各自加總，比較兩組的存款規模。</p>
    <p><b>怎麼看：</b>兩組之間的消長，代表資金在公股與民營銀行之間移動。只有當同一期間各組資料都齊全時才會加總，以免低估。</p>`},
- bankFee:{code:'2-3',title:'各銀行財富管理手續費收入',type:'bank',field:'財管手續費收入',
+ bankFee:{refs:[['公開資訊觀測站（各銀行財報）','https://mops.twse.com.tw/']],code:'2-3',title:'各銀行財富管理手續費收入',type:'bank',field:'財管手續費收入',
    help:`<p><b>這是什麼：</b>各銀行財富管理業務的手續費收入（季或半年）。</p>
    <p><b>怎麼看：</b>收入成長而 AUM 不成長，代表靠交易頻率（周轉）撐收入；反之代表客戶資產累積但交易減少。</p>
    <p><b>注意：</b>各行口徑（是否含保險佣金、信託管理費）不一致，資料來源以法說會簡報為主。</p>`},
- sec:{code:'3-1',title:'證券劃撥存款餘額',series:[{col:'證券劃撥存款'}],
+ sec:{refs:[['中央銀行－證券劃撥存款','https://www.cbc.gov.tw/tw/lp-974-1.html']],code:'3-1',title:'證券劃撥存款餘額',series:[{col:'證券劃撥存款'}],
    help:`<p><b>這是什麼：</b>投資人放在證券交割帳戶、準備買賣股票的資金（月底餘額），常被稱為「散戶資金水位」。</p>
    <p><b>怎麼看：</b>增加代表資金從存款轉入證券戶、準備進股市；這筆錢不經過銀行財管通路。</p>
    <p><b>注意：</b>央行表示，轉帳方式多樣化後，劃撥存款與股市的連動性已比過去低；股價高時，同樣張數的交易金額也較大。</p>`},
- fund:{code:'3-2',title:'投信境內基金規模（含 ETF）',series:[{col:'投信基金規模'}],
-   help:`<p><b>這是什麼：</b>國內投信發行的境內公募基金淨資產總額，包含 ETF。</p>
-   <p><b>怎麼看：</b>近年 ETF 透過證券戶直接買賣，是分流銀行基金銷售的主要力量。投信規模成長遠快於銀行信託規模時，代表散戶繞過銀行投資。</p>
-   <p><b>注意：</b>目前僅收錄少數經新聞與公會公布查證的月份，其餘待補（投信投顧公會「基金規模統計」可下載完整月資料）。</p>`},
- life:{code:'3-3',title:'人身保險業保費收入',series:[{col:'壽險保費收入'}],
+ fund:{code:'3-2',title:'基金規模：境內基金 vs 境外基金',series:[{name:'境內基金（不含貨幣市場、不含 ETF）',calc:fundExMMF,kind:'stock',unit:'億'},{col:'境外基金規模',name:'境外基金（國人持有）'},{col:'境內貨幣市場基金',name:'境內貨幣市場基金'}],
+   help:`<p><b>這是什麼：</b>「基金」指共同基金：境內基金由國內投信發行；境外基金由海外基金公司發行、經總代理在台銷售，這裡是國人持有金額。境內基金已扣除 ETF（含主動式 ETF），並把以法人資金停泊為主的貨幣市場基金另列。ETF 連結基金透過銀行等通路申購，歸在基金。</p>
+   <p><b>交易方式：</b>基金不在交易所掛牌，投資人透過銀行（特定金錢信託）、投信直銷或基金平台「申購／買回」，每天收盤後依淨值計價一次，通常收申購手續費與較高的經理費。銀行是最大的銷售通路，所以基金規模的變化最直接反映銀行財管 AUM。</p>
+   <p><b>怎麼看：</b>基金規模成長慢於 ETF，代表投資資金從銀行通路移往證券通路；境外基金萎縮通常與海外債券、配息基金熱度下降有關。</p>
+   <p><b>注意：</b>規模包含淨值漲跌，不全是資金淨流入。</p>`,
+   refs:[['投信投顧公會－境內外基金資產總額','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01'],['境外基金資料來源：臺灣集中保管結算所','https://www.fundclear.com.tw/']]},
+ etf:{code:'3-3',title:'ETF 規模（含主動式 ETF）',series:[{col:'ETF規模',name:'ETF'}],
+   help:`<p><b>這是什麼：</b>國內投信發行的指數股票型基金（被動式 ETF）與主動式 ETF 的資產總額。</p>
+   <p><b>交易方式：</b>ETF 在證券交易所掛牌，投資人用「證券戶」在盤中像股票一樣即時買賣，價格隨市場變動；費用通常比共同基金低，且不需要經過銀行通路（除非透過銀行信託或 ETF 連結基金間接投資）。</p>
+   <p><b>怎麼看：</b>ETF 規模快速成長，代表散戶資金經由證券戶直接進入市場，是分流銀行財管的主要力量。請對照 3-1 證券劃撥存款。</p>
+   <p><b>注意：</b>ETF 規模包含債券 ETF，其中有相當部分由壽險公司等法人持有，不全是散戶資金；規模也包含淨值漲跌。</p>`,
+   refs:[['投信投顧公會－境內外基金資產總額','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01']]},
+ fundEtf:{code:'3-4',title:'基金 vs ETF：誰在吸金？',series:[{name:'基金合計（境內非貨幣＋境外）',calc:fundAll,kind:'stock',unit:'億'},{col:'ETF規模',name:'ETF'}],
+   help:`<p><b>這是什麼：</b>把銀行通路為主的「基金」與證券通路為主的「ETF」放在同一張圖比較。</p>
+   <p><b>怎麼看：</b>兩線交叉的時點，就是投資資金主要通路從銀行轉向證券戶的分水嶺。切換到「年增率」可比較兩者成長速度。</p>`,
+   refs:[['投信投顧公會－境內外基金資產總額','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01']]},
+ life:{refs:[['保險事業發展中心－人身保險業保費收入','https://data.gov.tw/dataset/104113']],code:'3-5',title:'人身保險業保費收入',series:[{col:'壽險保費收入'}],
    help:`<p><b>這是什麼：</b>人身保險業每月總保費收入（含初年度與續年度保費）。季資料為三個月合計。</p>
    <p><b>怎麼看：</b>保費收入增加代表長期儲蓄資金流向保險；12 月常因年底衝業績偏高，建議看年增率。</p>
    <p><b>注意：</b>原規格為「初年度保費」，目前公開月資料為總保費，部分月份原始資料缺漏。</p>`},
- rates:{code:'4-1 / 4-2 / 4-4',title:'一年期定存利率：台幣 vs 美元',series:[{col:'台幣一年定存利率',name:'台幣（五大銀行平均）'},{col:'美元一年定存利率',name:'美元（臺灣銀行牌告）'},{col:'聯邦基金利率',name:'美國聯邦基金利率（參考）'}],fixedMode:'level',
+ rates:{refs:[['中央銀行統計資料庫－五大銀行利率（EG2B）、外幣存款牌告利率（EG3W）','https://cpx.cbc.gov.tw/'],['臺灣銀行牌告利率','https://rate.bot.com.tw/ir'],['FRED－FEDFUNDS','https://fred.stlouisfed.org/series/FEDFUNDS']],code:'4-1 / 4-2 / 4-4',title:'一年期定存利率：台幣 vs 美元',series:[{col:'台幣一年定存利率',name:'台幣（五大銀行平均）'},{col:'美元一年定存利率',name:'美元（臺灣銀行牌告）'},{col:'聯邦基金利率',name:'美國聯邦基金利率（參考）'}],fixedMode:'level',
    help:`<p><b>這是什麼：</b>台幣一年期定存牌告利率（五大銀行平均）、美元一年期定存牌告利率（臺灣銀行，一般金額），以及美國聯邦基金有效利率作為參考。</p>
    <p><b>怎麼看：</b>美元利率跟著聯準會政策走，台幣利率跟著央行走。兩者差距是資金在台幣與美元存款之間移動的主要誘因。</p>
    <p><b>注意：</b>民營銀行常有短期美元優惠利率，此處以臺銀牌告為基準。利率類指標固定顯示水準值。</p>`},
- spread:{code:'4-3',title:'美元減台幣一年定存利差',type:'calc',series:[{name:'利差（百分點）',calc:r=>diff(r['美元一年定存利率'],r['台幣一年定存利率']),kind:'rate',unit:'百分點'}],fixedMode:'level',
+ spread:{refs:[['中央銀行統計資料庫（EG2B、EG3W）','https://cpx.cbc.gov.tw/']],code:'4-3',title:'美元減台幣一年定存利差',type:'calc',series:[{name:'利差（百分點）',calc:r=>diff(r['美元一年定存利率'],r['台幣一年定存利率']),kind:'rate',unit:'百分點'}],fixedMode:'level',
    help:`<p><b>這是什麼：</b>美元一年定存利率減台幣一年定存利率，單位為百分點。</p>
    <p><b>怎麼看：</b>利差越大，台幣定存轉美元定存的誘因越強，請對照 1-2 外匯存款。利差接近 0 或轉負時，外幣存款的吸引力主要只剩匯率預期。</p>`},
- wavg:{code:'4-5',title:'本國銀行存放款加權平均利率',src:'q',series:[{col:'本國銀行存款加權平均利率',name:'存款'},{col:'本國銀行放款加權平均利率',name:'放款'}],fixedMode:'level',
+ wavg:{refs:[['中央銀行統計資料庫－存放款加權平均利率（EG39）','https://cpx.cbc.gov.tw/']],code:'4-5',title:'本國銀行存放款加權平均利率',src:'q',series:[{col:'本國銀行存款加權平均利率',name:'存款'},{col:'本國銀行放款加權平均利率',name:'放款'}],fixedMode:'level',
    help:`<p><b>這是什麼：</b>本國銀行實際的存款與放款加權平均利率（季資料），比牌告利率更能反映銀行真實資金成本。</p>
    <p><b>怎麼看：</b>存款利率上升＝銀行資金成本提高；存放款利差縮小，銀行會更依賴手續費收入（例如財管）。</p>`},
- taiex:{code:'4-6',title:'加權股價指數',series:[{col:'加權股價指數'}],
+ taiex:{refs:[['中央銀行統計資料庫－股票交易與股價指數（EG27）','https://cpx.cbc.gov.tw/'],['臺灣證券交易所','https://www.twse.com.tw/']],code:'4-6',title:'加權股價指數',series:[{col:'加權股價指數'}],
    help:`<p><b>這是什麼：</b>臺灣證券交易所發行量加權股價指數（央行統計資料庫月資料）。</p>
    <p><b>怎麼看：</b>股市大漲期間，資金傾向從存款流向證券戶與 ETF；請與 3-1 劃撥存款、3-2 投信規模一起看。</p>
    <p><b>注意：</b>現金殖利率資料待補。</p>`},
- turnover:{code:'4-6',title:'上市股票成交值',series:[{col:'上市成交值'}],
+ turnover:{refs:[['中央銀行統計資料庫－股票交易與股價指數（EG27）','https://cpx.cbc.gov.tw/']],code:'4-6',title:'上市股票成交值',series:[{col:'上市成交值'}],
    help:`<p><b>這是什麼：</b>上市股票每月總成交值（季資料為三個月合計）。</p>
    <p><b>怎麼看：</b>成交值放大代表交易熱度高，常伴隨散戶資金進場。</p>`},
- trust:{code:'5-1',title:'銀行信託業務規模（全體）',src:'q',series:[{col:'銀行信託業務規模'}],
+ trust:{refs:[['信託公會','https://www.trust.org.tw/'],['信託公會金錢信託業務統計（開放資料）','https://data.gov.tw/dataset/170709']],code:'5-1',title:'銀行信託業務規模（全體）',src:'q',series:[{col:'銀行信託業務規模'}],
    help:`<p><b>這是什麼：</b>信託公會統計的國內銀行信託業務規模（季資料）。</p>
    <p><b>怎麼看：</b>這是全體銀行財管 AUM 的近似值。與 3-2 投信規模比較成長率，可以看出銀行通路與證券通路誰在吸金。</p>
    <p><b>注意：</b>目前僅有 2025 年第 4 季（9.83 兆元）一筆資料，其餘待補。</p>`},
- fee:{code:'5-2',title:'本國銀行手續費收入',src:'q',series:[{col:'本國銀行手續費收入'}],
+ fee:{refs:[['金管會銀行局','https://www.banking.gov.tw/']],code:'5-2',title:'本國銀行手續費收入',src:'q',series:[{col:'本國銀行手續費收入'}],
    help:`<p><b>這是什麼：</b>全體本國銀行手續費收入（季資料，金管會銀行局）。</p>
    <p><b>怎麼看：</b>手續費收入中財富管理占比最大，可作為財管業務的整體成果指標。</p>
    <p><b>注意：</b>資料待補。</p>`}
+ ,deltaFlow:{code:'因果',title:'各管道資金增減拆解（每期變動，億元）',type:'delta',
+   series:[{col:'活期性存款',name:'活期存款'},{col:'定期性存款',name:'定期存款'},{col:'外匯存款'},{col:'證券劃撥存款'},{name:'基金（境內非貨幣＋境外）',calc:fundAll,kind:'stock'},{col:'ETF規模',name:'ETF'}],
+   help:`<p><b>這是什麼：</b>每一期（月或季）各管道餘額的增減金額。往上是增加、往下是減少，堆疊在一起看出「這一期的錢從哪裡出來、流到哪裡」。</p>
+   <p><b>怎麼看：</b>例如定期存款大幅減少、同期證券劃撥與 ETF 大幅增加，就是「定存解約 → 進股市」的直接證據；若基金同期沒有增加，代表這波資金沒有經過銀行財管。</p>
+   <p><b>注意：</b>基金與 ETF 的增減包含淨值漲跌（市場上漲時規模自然變大），不全是新資金；證券劃撥存款 2023 年 10 月以前待補，該期間不顯示。</p>`,
+   refs:[['中央銀行統計資料庫','https://cpx.cbc.gov.tw/'],['中央銀行－證券劃撥存款','https://www.cbc.gov.tw/tw/lp-974-1.html'],['投信投顧公會','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01']]}
 };
 
 const SOURCES=[
  ['1-1、1-2、1-4','存款餘額（活期性、定期性、外匯、郵政）','中央銀行統計資料庫 EF03M01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','完整'],
  ['1-3','M1B、M2 日平均與年增率','中央銀行統計資料庫 EF15M01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','2019-03 一個月待補'],
- ['3-1','證券劃撥存款餘額','中央銀行「證券劃撥存款」月資料','https://www.cbc.gov.tw/tw/lp-974-1.html','2023-10 ～ 2026-10','2016-12 ～ 2023-09 待補（央行《金融統計月報》）'],
- ['3-2','投信境內基金規模','投信投顧公會、新聞報導','https://www.sitca.org.tw/','少數月份','待補：投信投顧公會「境內基金規模統計」月資料'],
- ['3-3','人身保險業保費收入','保發中心開放資料 I10','https://data.gov.tw/dataset/104113','2017-01 ～ 2026-08','2017-04 ～ 2017-12、2020-12 原始資料缺漏'],
+ ['2-1','各銀行存款及匯款餘額（16 家）','金管會銀行局 本國銀行資產負債簡表','https://data.gov.tw/dataset/28781','2016Q4 ～ 2026Q3（季底）','完整'],
+ ['2-2','各銀行信託資產（16 家）','央行《金融機構業務概況年報》表1.1；央行 各本國銀行資產負債表(全行)','https://www.cbc.gov.tw/tw/lp-977-1.html','2019～2025 年底、2026Q2','2016～2018 年底與其他季別待補'],
+ ['2-3','各銀行財管手續費收入','各銀行法說會、財報','https://mops.twse.com.tw/','—','待補'],
+ ['3-1','證券劃撥存款餘額','中央銀行「證券劃撥存款」月資料','https://www.cbc.gov.tw/tw/lp-974-1.html','2023-10 ～ 2026-10','2016-12 ～ 2023-09 待補'],
+ ['3-2～3-4','境內基金、境內貨幣市場基金、ETF、境外基金（國人持有）','投信投顧公會 境內外基金資產總額（境外基金資料由集保結算所提供）','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01','2016-12 ～ 2026-10','完整'],
+ ['3-5','人身保險業保費收入','保發中心開放資料 I10','https://data.gov.tw/dataset/104113','2017-01 ～ 2026-08','2017-04 ～ 2017-12、2020-12 原始資料缺漏'],
  ['4-1','五大銀行一年期存款牌告利率','中央銀行統計資料庫 EG2BM01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-08','2026-09 起待更新'],
  ['4-2','臺灣銀行美元一年期定存牌告利率','中央銀行統計資料庫 EG3WM01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','少數月份待補'],
  ['4-4','美國聯邦基金有效利率','FRED（FEDFUNDS）','https://fred.stlouisfed.org/series/FEDFUNDS','2016-12 ～ 2026-11','完整'],
  ['4-5','本國銀行存放款加權平均利率','中央銀行統計資料庫 EG39Q01','https://cpx.cbc.gov.tw/','2016Q4 ～ 2026Q3','完整'],
  ['4-6','加權股價指數、上市成交值','中央銀行統計資料庫 EG27M01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','現金殖利率待補（證交所）'],
- ['2-1、2-2','各銀行存款餘額、信託資產','央行《金融機構業務概況年報》表 1.1；公開資訊觀測站','https://mops.twse.com.tw/','國泰世華、北富銀、玉山：2023、2024 年底','中信與各季資料待補；PDF 擷取數值請核對'],
- ['2-3','各銀行財管手續費收入','各銀行法說會、財報','https://mops.twse.com.tw/','—','待補'],
  ['5-1','銀行信託業務規模','信託公會','https://www.trust.org.tw/','2025Q4','其餘待補'],
  ['5-2','本國銀行手續費收入','金管會銀行局','https://www.banking.gov.tw/','—','待補']
 ];
@@ -301,7 +361,6 @@ const SOURCES=[
 /* ========== 2. 狀態與工具 ========== */
 const S={freq:'M',range:'5',mode:'level',from:null,to:null,bankgroup:'tracked',banksSel:new Set(),tbl:'m'};
 let M=[],Q=[],B=[],BANKS=[],CMT=[];
-const sum=(...a)=>a.some(v=>v==null)?null:a.reduce((x,y)=>x+y,0);
 const diff=(a,b)=>(a==null||b==null)?null:+(a-b).toFixed(3);
 function parseCSV(t){
   t=t.replace(/^﻿/,'');
@@ -495,15 +554,17 @@ function coverage(d){
   const f=cov.map(c=>c[0]).sort()[0],l=cov.map(c=>c[1]).sort().pop(),sparse=cov.some(c=>c[2]<0.9);
   return `<span class="badge">資料 ${f} ～ ${l}</span>${sparse?'<span class="badge warn">部分期間待補</span>':''}`;
 }
+function srcLine(src){if(!src||!src.length)return'';return `<p class="srcline">📚 資料來源：${src.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join('')}</p>`}
 function cardShell(id){
   const c=CHARTS[id];
   return `<div class="card" id="card-${id}"><h3><span class="code">${c.code}</span>${c.title}</h3><div class="meta" id="meta-${id}"></div><div id="lg-${id}"></div><div class="chart" id="ch-${id}"></div>
-  <details class="help"><summary>📖 使用說明</summary><div>${c.help}</div></details><div id="an-${id}"></div></div>`;
+  <details class="help"><summary>📖 使用說明</summary><div>${c.help}${srcLine(c.refs)}</div></details><div id="an-${id}"></div></div>`;
 }
 function renderChart(id){
   const c=CHARTS[id];const box=document.getElementById('ch-'+id);if(!box)return;
   const meta=document.getElementById('meta-'+id),lg=document.getElementById('lg-'+id),an=document.getElementById('an-'+id);
   if(c.type==='bank'||c.type==='bankgroup'){renderBank(id);return}
+  if(c.type==='delta'){renderDelta(id);return}
   let d=getSeries(c,(c.type==='share'||c.type==='index')?{mode:'level'}:{});
   let unitLabel=d.series[0].unit;
   if(c.type==='share'){
@@ -537,9 +598,14 @@ function renderBank(id){
       const v=periods.map(p=>{const vals=members.map(b=>{const r=B.find(x=>x['期間']===p&&x['代號']===b['代號']);return r?r[c.field]:null});return vals.every(x=>x!=null)?vals.reduce((a,b)=>a+b,0):null});
       return{name:g+'銀行合計（'+members.length+' 家）',v,unit:'億',color:css(COLORS[k])}});
     meta.innerHTML=`季資料　單位：新台幣億元`;lg.innerHTML=legendHTML(series);
-    barChart(box,periods,series,{unit:'億'});
-    if(series.every(s=>s.v.every(v=>v==null))){box.innerHTML='<div class="empty">需各組所有銀行同一期資料都齊全才會加總。目前民營 8 家、公股 8 家資料尚未補齊。</div>'}
-    an.innerHTML=`<div class="analysis"><div class="h">🔍 觀察分析</div><ul><li>公股銀行資料尚未納入；依金管會統計，八大公股銀行總存款於 2026 年 4 月底合計約 29.13 兆元、市占約 44%（新聞報導），可作為參考基準。</li></ul></div>`;
+    lineChart(box,periods,series,{unit:'億'});
+    const items=[];const i=lastIdx(series[0].v);
+    if(i>=0&&series[1].v[i]!=null){const a=series[0].v[i],b=series[1].v[i];const sh=a/(a+b)*100;
+      items.push(`${periods[i]}：公股 8 家合計 ${fmt(a,'億')}、民營 8 家合計 ${fmt(b,'億')}；在這 16 家中，公股占 ${sh.toFixed(1)}%。`);
+      const j=i-4;if(j>=0&&series[0].v[j]!=null&&series[1].v[j]!=null){const ga=(a/series[0].v[j]-1)*100,gb=(b/series[1].v[j]-1)*100,sh0=series[0].v[j]/(series[0].v[j]+series[1].v[j])*100;
+        items.push(`近一年存款成長：公股 <span class="${ga>=0?'up':'down'}">${ga.toFixed(1)}%</span>、民營 <span class="${gb>=0?'up':'down'}">${gb.toFixed(1)}%</span>；公股占比較一年前${sh>=sh0?'上升':'下降'} ${Math.abs(sh-sh0).toFixed(1)} 個百分點，${gb>ga?'資金相對流向民營銀行。':'資金相對流向公股銀行。'}`)}
+      const f=series[0].v.findIndex(v=>v!=null);if(f>=0&&f<i){const sh0=series[0].v[f]/(series[0].v[f]+series[1].v[f])*100;items.push(`所選範圍起點（${periods[f]}）公股占比為 ${sh0.toFixed(1)}%，至今變動 ${(sh-sh0>=0?'+':'')}${(sh-sh0).toFixed(1)} 個百分點。`)}}
+    an.innerHTML=`<div class="analysis"><div class="h">🔍 觀察分析（依資料自動產生）</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
     return;
   }
   const banks=visibleBanks();
@@ -552,13 +618,14 @@ function renderBank(id){
   meta.innerHTML=`季資料　單位：新台幣億元`;
   lg.innerHTML=legendHTML(series);
   if(!series.length){box.innerHTML='<div class="empty">請在上方勾選銀行</div>';an.innerHTML='';return}
-  barChart(box,periods,series,{unit:'億'});
+  if(c.field==='存款餘額')lineChart(box,periods,series,{unit:'億'});else{const keep=periods.map((p,i)=>series.some(s=>s.v[i]!=null));const P2=periods.filter((p,i)=>keep[i]);barChart(box,P2,series.map(s=>({...s,v:s.v.filter((v,i)=>keep[i])})),{unit:'億'})}
   // 分析
   const items=[];
   series.forEach(s=>{const i=lastIdx(s.v);if(i<0){items.push(`${s.name}：${c.field}待補。`);return}
     const prevI=(()=>{for(let j=i-1;j>=0;j--)if(s.v[j]!=null)return j;return -1})();
     let t=`<b>${s.name}</b>（${periods[i]}）${fmt(s.v[i],'億')}`;
     if(prevI>=0){const g=(s.v[i]/s.v[prevI]-1)*100;t+=`，較 ${periods[prevI]} <span class="${g>=0?'up':'down'}">${g>=0?'+':''}${g.toFixed(1)}%</span>`}
+    if(i-4>=0&&s.v[i-4]!=null&&i-4!==prevI){const g=(s.v[i]/s.v[i-4]-1)*100;t+=`，較一年前 <span class="${g>=0?'up':'down'}">${g>=0?'+':''}${g.toFixed(1)}%</span>`}
     items.push(t+'。')});
   const withData=series.map(s=>{const i=lastIdx(s.v);if(i<0)return null;const prevI=(()=>{for(let j=i-1;j>=0;j--)if(s.v[j]!=null)return j;return -1})();return prevI<0?null:[s.name,(s.v[i]/s.v[prevI]-1)*100]}).filter(Boolean).sort((a,b)=>b[1]-a[1]);
   if(withData.length>1)items.push(`成長最快：${withData[0][0]}（${withData[0][1].toFixed(1)}%）；最慢：${withData[withData.length-1][0]}（${withData[withData.length-1][1].toFixed(1)}%）。`);
@@ -570,25 +637,183 @@ function renderBankPicker(){
   const pick=document.getElementById('bankpick');
   pick.innerHTML=['公股','民營'].map(g=>`<span><b>${g}：</b></span>`+BANKS.filter(b=>b['類別']===g).map(b=>`<label><input type="checkbox" data-bank="${b['代號']}" ${S.banksSel.has(b['代號'])?'checked':''}> ${b['銀行名稱']}</label>`).join('')).join('<span style="flex-basis:100%"></span>');
   pick.querySelectorAll('input').forEach(i=>i.onchange=()=>{i.checked?S.banksSel.add(i.dataset.bank):S.banksSel.delete(i.dataset.bank);['bankDep','bankTrust','bankFee'].forEach(renderChart)});
-  const have=new Set(B.filter(r=>r['存款餘額']!=null).map(r=>r['代號']));
-  const tracked=BANKS.filter(b=>b['追蹤中']==='是');
-  document.getElementById('bankStatus').innerHTML=`資料狀態：目前追蹤 ${tracked.map(b=>b['銀行名稱']+(have.has(b['代號'])?'（已有部分資料）':'（待補）')).join('、')}。其他銀行列在名單中，補上資料後即可勾選比較。`;
+  const dep=B.filter(r=>r['存款餘額']!=null).map(r=>r['期間']).sort(),tr=[...new Set(B.filter(r=>r['信託資產']!=null).map(r=>r['期間']))].sort();
+  document.getElementById('bankStatus').innerHTML=`資料狀態：16 家銀行的存款餘額涵蓋 ${dep[0]||'—'} ～ ${dep[dep.length-1]||'—'}（每季）；信託資產目前有 ${tr.join('、')||'—'}，其餘季別待補；財管手續費收入待補。勾選任意銀行即可比較。`;
 }
 function applyBankGroup(){
   S.banksSel=new Set(BANKS.filter(b=>S.bankgroup==='all'||(S.bankgroup==='tracked'?b['追蹤中']==='是':b['類別']===S.bankgroup)).map(b=>b['代號']));
 }
 
 /* KPI */
+/* ========== 資金增減拆解（堆疊柱狀） ========== */
+function stackedBar(box,labels,series,opt={}){
+  box.innerHTML='';
+  const W=Math.max(320,box.clientWidth||600),H=opt.h||280,P={l:56,r:14,t:10,b:28};
+  const n=labels.length;if(!n){box.innerHTML='<div class="empty">所選範圍內沒有資料</div>';return}
+  const pos=labels.map((_,i)=>series.reduce((a,s)=>a+(s.v[i]>0?s.v[i]:0),0)),neg=labels.map((_,i)=>series.reduce((a,s)=>a+(s.v[i]<0?s.v[i]:0),0));
+  const ticks=niceTicks(Math.min(0,...neg),Math.max(0,...pos));const y0=ticks[0],y1=ticks[ticks.length-1];
+  const iw=W-P.l-P.r,ih=H-P.t-P.b,gw=iw/n,bw=Math.max(2,Math.min(22,gw*0.7));
+  const Y=v=>P.t+ih-(v-y0)/(y1-y0)*ih;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`},box);
+  ticks.forEach(t=>{el('line',{x1:P.l,x2:W-P.r,y1:Y(t),y2:Y(t),stroke:css('--grid')},svg);const tx=el('text',{x:P.l-6,y:Y(t)+4,'text-anchor':'end'},svg);tx.textContent=axisFmt(t,'億',ticks)});
+  el('line',{x1:P.l,x2:W-P.r,y1:Y(0),y2:Y(0),stroke:css('--text-3')},svg);
+  const every=Math.max(1,Math.ceil(n/(W/70)));
+  const tip=document.createElement('div');tip.className='tip';box.appendChild(tip);
+  labels.forEach((l,i)=>{const cx=P.l+gw*i+gw/2;if(i%every===0||i===n-1){const t=el('text',{x:cx,y:H-8,'text-anchor':'middle'},svg);t.textContent=l}
+    let up=0,dn=0;
+    series.forEach(s=>{const v=s.v[i];if(v==null||v===0)return;let a,b;if(v>0){a=up;b=up+v;up=b}else{a=dn;b=dn+v;dn=b}
+      const yTop=Y(Math.max(a,b)),h=Math.max(0.5,Math.abs(Y(a)-Y(b))-1);el('rect',{x:cx-bw/2,y:yTop+0.5,width:bw,height:h,fill:s.color},svg)});
+    const hit=el('rect',{x:cx-gw/2,y:P.t,width:gw,height:ih,fill:'transparent'},svg);
+    const show=()=>{let h=`<b>${l}</b>`;series.forEach(s=>{h+=`<div><i style="background:${s.color}"></i>${s.name}：${s.v[i]==null?'—':(s.v[i]>=0?'+':'')+fmt(s.v[i],'億')}</div>`});tip.innerHTML=h;tip.style.display='block';const r=svg.getBoundingClientRect();let left=cx*r.width/W+12;if(left+tip.offsetWidth>r.width)left=cx*r.width/W-tip.offsetWidth-12;tip.style.left=Math.max(0,left)+'px';tip.style.top='6px'};
+    hit.addEventListener('mouseenter',show);hit.addEventListener('touchstart',show,{passive:true});hit.addEventListener('mouseleave',()=>tip.style.display='none')});
+}
+function renderDelta(id){
+  const c=CHARTS[id];const box=document.getElementById('ch-'+id),meta=document.getElementById('meta-'+id),lg=document.getElementById('lg-'+id),an=document.getElementById('an-'+id);
+  const d=getSeries(c,{mode:'level'});
+  const ser=d.series.map(s=>{const dv=s.full.map((v,i)=>(v==null||s.full[i-1]==null)?null:v-s.full[i-1]);const idx=d.periods.map(p=>d.allPeriods.indexOf(p));return{...s,unit:'億',v:idx.map(i=>dv[i])}});
+  // 只保留所有管道都有值的期間
+  const keep=d.periods.map((p,i)=>ser.every(s=>s.v[i]!=null));
+  const labels=d.periods.filter((p,i)=>keep[i]);const S2=ser.map(s=>({...s,v:s.v.filter((v,i)=>keep[i])}));
+  meta.innerHTML=`${d.isQ?'季資料（季底對季底）':'月資料（月底對月底）'}　單位：新台幣億元 ${labels.length?`<span class="badge">${labels[0]} ～ ${labels[labels.length-1]}</span>`:''}${keep.some(k=>!k)?'<span class="badge warn">證券劃撥存款缺資料的期間不顯示</span>':''}`;
+  lg.innerHTML=legendHTML(S2);
+  stackedBar(box,labels,S2);
+  const items=[];const n=labels.length;
+  if(n){const i=n-1;const arr=S2.map(s=>[s.name,s.v[i]]).sort((a,b)=>b[1]-a[1]);
+    items.push(`最新一期（${labels[i]}）增加最多：${arr[0][0]}（+${fmt(arr[0][1],'億')}）；${arr[arr.length-1][1]<0?`減少最多：${arr[arr.length-1][0]}（${fmt(arr[arr.length-1][1],'億')}）`:`增加最少：${arr[arr.length-1][0]}（${fmt(arr[arr.length-1][1],'億')}）`}。`);
+    const cum=S2.map(s=>[s.name,s.v.reduce((a,b)=>a+b,0)]).sort((a,b)=>b[1]-a[1]);
+    items.push(`所選範圍（${labels[0]} ～ ${labels[i]}，共 ${n} 期）累計增減：${cum.map(x=>`${x[0]} ${(x[1]>=0?'+':'')}${fmt(x[1],'億')}`).join('、')}。`);
+    const fundC=cum.find(x=>/基金/.test(x[0]))[1],etfC=cum.find(x=>x[0]==='ETF')[1];
+    if(etfC>0&&fundC>=0)items.push(`同期 ETF 增加約為基金的 ${(etfC/Math.max(1,fundC)).toFixed(1)} 倍：${etfC>fundC*1.5?'投資資金明顯偏向證券通路（ETF），銀行財管通路分到的比例較小。':'基金與 ETF 增幅相近。'}`);
+    const t=cum.find(x=>x[0]==='定期存款')[1],sec=cum.find(x=>x[0]==='證券劃撥存款')[1];
+    if(t<0&&sec>0)items.push(`定期存款減少、證券劃撥存款增加，符合「定存轉進股市」的資金移動。`);
+  }
+  an.innerHTML=`<div class="analysis"><div class="h">🔍 觀察分析（依資料自動產生）</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>${commentHTML(c.code)}</div>`;
+}
+function commentHTML(code){const mine=CMT.filter(x=>x['指標代號']===code);return `<div class="mine"><div class="h">📝 我的評論</div>${mine.length?'<ul>'+mine.map(x=>`<li><b>${esc(x['期間'])}</b>：${esc(x['評論'])}</li>`).join('')+'</ul>':`<span class="note">尚無評論。可在 data/comments.csv 新增一列：指標代號填「${code}」。</span>`}</div>`}
+
+/* ========== 因果關係 ========== */
+const yoyArr=(f)=>M.map((r,i)=>{const a=f(r),b=M[i-12]?f(M[i-12]):null;return(a==null||b==null||b===0)?null:(a/b-1)*100});
+const chg12Arr=(f)=>M.map((r,i)=>{const a=f(r),b=M[i-12]?f(M[i-12]):null;return(a==null||b==null)?null:a-b});
+const roll3=(f)=>r=>{const i=M.indexOf(r);if(i<2)return null;const v=[M[i][f],M[i-1][f],M[i-2][f]];return v.some(x=>x==null)?null:v[0]+v[1]+v[2]};
+const NODES={
+ stock:{label:'股市報酬',sub:'加權指數年增率',x:0,y:0,drv:1,arr:()=>yoyArr(r=>r['加權股價指數']),unit:'%'},
+ spread:{label:'美元−台幣利差',sub:'一年定存利差（百分點）',x:0,y:1,drv:1,arr:()=>M.map(r=>diff(r['美元一年定存利率'],r['台幣一年定存利率'])),unit:'pp'},
+ twdrate:{label:'台幣定存利率',sub:'12 個月變動（百分點）',x:0,y:2,drv:1,arr:()=>chg12Arr(r=>r['台幣一年定存利率']),unit:'pp'},
+ active:{label:'資金活化',sub:'M1B−M2 年增率差',x:1,y:0,arr:()=>M.map(r=>diff(r['M1B年增率'],r['M2年增率'])),unit:'pp'},
+ sec:{label:'證券劃撥存款',sub:'年增率',x:2,y:0,arr:()=>yoyArr(r=>r['證券劃撥存款']),unit:'%'},
+ etf:{label:'ETF',sub:'規模年增率',x:2,y:1,arr:()=>yoyArr(r=>r['ETF規模']),unit:'%'},
+ fund:{label:'基金（銀行通路為主）',sub:'規模年增率',x:2,y:2,arr:()=>yoyArr(fundAll),unit:'%'},
+ fx:{label:'外匯存款',sub:'年增率',x:2,y:3,arr:()=>yoyArr(r=>r['外匯存款']),unit:'%'},
+ time:{label:'台幣定期存款',sub:'年增率',x:2,y:4,arr:()=>yoyArr(r=>r['定期性存款']),unit:'%'},
+ life:{label:'壽險保費',sub:'近 3 個月保費年增率',x:2,y:5,arr:()=>yoyArr(roll3('壽險保費收入')),unit:'%'}
+};
+const LINKS=[
+ ['stock','active','股市上漲 → 定存解約轉活存，資金活化'],
+ ['active','sec','資金活化 → 轉入證券交割戶準備進場'],
+ ['stock','sec','股市上漲 → 散戶資金進入證券戶'],
+ ['stock','etf','股市上漲 → ETF 申購與規模成長'],
+ ['stock','fund','股市上漲 → 基金淨值上升、申購增加'],
+ ['spread','fx','美元利差擴大 → 台幣轉美元存款'],
+ ['spread','life','美元利率高 → 美元保單較具吸引力'],
+ ['twdrate','time','台幣定存利率上升 → 資金轉入定存']
+];
+function corr(a,b){const n=a.length;if(n<12)return null;const ma=a.reduce((s,x)=>s+x,0)/n,mb=b.reduce((s,x)=>s+x,0)/n;let sab=0,saa=0,sbb=0;for(let i=0;i<n;i++){const da=a[i]-ma,db=b[i]-mb;sab+=da*db;saa+=da*da;sbb+=db*db}return(saa&&sbb)?sab/Math.sqrt(saa*sbb):null}
+function leadLag(x,y,lo,hi){let best=null;for(let k=0;k<=6;k++){const A=[],B=[];for(let t=lo;t<=hi;t++){const xa=x[t-k],yb=y[t];if(xa!=null&&yb!=null){A.push(xa);B.push(yb)}}const r=corr(A,B);if(r!=null&&(!best||Math.abs(r)>Math.abs(best.r)+0.02))best={k,r,n:A.length}}return best}
+function strengthTag(r){if(r==null)return'<span class="strength st-weak">資料不足</span>';const a=Math.abs(r);const t=a>=0.6?'強':a>=0.3?'中':'弱';const c=r<0&&a>=0.3?'st-neg':a>=0.6?'st-strong':a>=0.3?'st-mid':'st-weak';return `<span class="strength ${c}">${t}${r<0?'（反向）':''}</span>`}
+let selLink=0;
+function renderCause(){
+  const box=document.getElementById('ch-causeMap');if(!box)return;
+  document.getElementById('help-causeMap').innerHTML=`<p><b>這是什麼：</b>左邊是「誘因」（股市報酬、利差、利率），中間是「資金活化」，右邊是資金的「去處」。每個方塊顯示最新數值，箭頭代表一個資金移動的假設。</p>
+   <p><b>箭頭怎麼算：</b>在所選範圍內，把左側指標往前移 0～6 個月，找出和右側指標相關係數最高的月數，就是「領先 N 個月」。相關係數絕對值 0.6 以上標為「強」、0.3～0.6 為「中」、以下為「弱」；箭頭越粗代表越強，紅色代表反向關係。</p>
+   <p><b>怎麼用：</b>點選箭頭或表格中的一列，下方會把兩個指標標準化後畫在一起（已依領先月數對齊），可以看出左側指標先動、右側跟進的情形。</p>
+   <p><b>注意：</b>相關不等於因果，兩者可能同時受第三個因素影響（例如央行政策）。證券劃撥存款 2023 年 10 月以前待補，相關的箭頭只用之後的資料計算。基金、ETF 規模包含淨值漲跌，與股市的關係有一部分是「價格效果」而非新資金。</p>${srcLine([['中央銀行統計資料庫','https://cpx.cbc.gov.tw/'],['投信投顧公會','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01'],['保發中心','https://data.gov.tw/dataset/104113']])}`;
+  // range in monthly index
+  const allM=M.map(r=>r['月份']);const [from,to]=rangeBounds(allM);
+  let lo=allM.findIndex(m=>m>=from);if(lo<0)lo=0;let hi=allM.length-1;while(hi>0&&allM[hi]>to)hi--;
+  const arr={};for(const k in NODES)arr[k]=NODES[k].arr();
+  const res=LINKS.map(([a,b,t])=>({a,b,t,ll:leadLag(arr[a],arr[b],lo,hi)}));
+  document.getElementById('meta-causeMap').innerHTML=`月資料　計算期間：${allM[lo]} ～ ${allM[hi]}${hi-lo<35?' <span class="badge warn">期間較短，關聯強度僅供參考</span>':''}`;
+  // layout
+  const W=Math.max(640,box.clientWidth||900),cols=[16,W*0.36,W-16-Math.min(240,W*0.3)],nw=Math.min(220,W*0.27),nh=46,rowH=60,H=6*rowH+20;
+  const pos=k=>{const n=NODES[k];const x=cols[n.x];let y;if(n.x===0)y=20+n.y*rowH*1.9;else if(n.x===1)y=20+0.6*rowH;else y=10+n.y*rowH;return{x,y}};
+  box.innerHTML='';const svg=el('svg',{viewBox:`0 0 ${W} ${H}`},box);
+  const defs=el('defs',{},svg);
+  ['pos','neg','weak'].forEach(t=>{const m=el('marker',{id:'ah-'+t,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:t==='pos'?css('--s1'):t==='neg'?css('--s8'):css('--text-3')},m)});
+  res.forEach((L,i)=>{const p1=pos(L.a),p2=pos(L.b);const x1=p1.x+nw,y1=p1.y+nh/2,x2=p2.x-2,y2=p2.y+nh/2;const r=L.ll?.r;const a=r==null?0:Math.abs(r);
+    const t=r==null||a<0.3?'weak':r<0?'neg':'pos';const col=t==='pos'?css('--s1'):t==='neg'?css('--s8'):css('--text-3');
+    const mx=(x1+x2)/2;const d=`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+    const g=el('g',{class:'edge'},svg);
+    el('path',{d,fill:'none',stroke:'transparent','stroke-width':14},g);
+    el('path',{d,fill:'none',stroke:col,'stroke-width':(1+a*4).toFixed(1),'stroke-dasharray':t==='weak'?'4 4':'', 'marker-end':`url(#ah-${t})`,opacity:i===selLink?1:0.75},g);
+    const tt=0.78,u=1-tt;const lx=u*u*u*x1+3*u*u*tt*mx+3*u*tt*tt*mx+tt*tt*tt*x2,ly=u*u*u*y1+3*u*u*tt*y1+3*u*tt*tt*y2+tt*tt*tt*y2-6;
+    const tx=el('text',{x:lx,y:ly,'text-anchor':'middle',class:'elabel',stroke:css('--surface'),'stroke-width':4,'paint-order':'stroke'},g);
+    tx.textContent=L.ll?`r=${L.ll.r.toFixed(2)}${L.ll.k?` · 領先${L.ll.k}月`:''}`:'資料不足';
+    g.addEventListener('click',()=>{selLink=i;renderCause()});
+  });
+  for(const k in NODES){const n=NODES[k],p=pos(k);const g=el('g',{class:'node'+(n.drv?' drv':'')},svg);
+    el('rect',{x:p.x,y:p.y,width:nw,height:nh,rx:8},g);
+    const t1=el('text',{x:p.x+10,y:p.y+19,class:'t'},g);t1.textContent=n.label;
+    const a=arr[k];const i=lastIdx(a);const v=i>=0?a[i]:null;const prev=i>=3?a[i-3]:null;
+    const t2=el('text',{x:p.x+10,y:p.y+37,class:'v'},g);
+    t2.textContent=v==null?`${n.sub}：待補`:`${n.sub}：${v>=0&&n.unit!=='pp'?'+':''}${v.toFixed(n.unit==='pp'?2:1)}${n.unit==='%'?'%':''}${prev!=null?(v>prev?' ▲':' ▼'):''}`;
+    const ttl=el('title',{},g);ttl.textContent=`${n.label}（${i>=0?M[i]['月份']:'—'}）；▲▼ 為與 3 個月前比較`;
+  }
+  // table
+  const tbl=document.getElementById('llTable');
+  tbl.innerHTML='<thead><tr><th>資金移動假設</th><th>關聯強度</th><th>相關係數</th><th>左側領先</th><th>資料期數</th></tr></thead><tbody>'+res.map((L,i)=>`<tr data-i="${i}" class="${i===selLink?'sel':''}"><td>${L.t}</td><td>${strengthTag(L.ll?.r)}</td><td>${L.ll?L.ll.r.toFixed(2):'—'}</td><td>${L.ll?(L.ll.k?L.ll.k+' 個月':'同步'):'—'}</td><td>${L.ll?L.ll.n:'—'}</td></tr>`).join('')+'</tbody>';
+  tbl.querySelectorAll('tr[data-i]').forEach(tr=>tr.onclick=()=>{selLink=+tr.dataset.i;renderCause()});
+  // detail chart (z-scores)
+  const L=res[selLink];const z=(a)=>{const v=a.slice(lo,hi+1).filter(x=>x!=null);const m=v.reduce((s,x)=>s+x,0)/v.length;const sd=Math.sqrt(v.reduce((s,x)=>s+(x-m)**2,0)/v.length)||1;return a.map(x=>x==null?null:(x-m)/sd)};
+  const k=L.ll?L.ll.k:0;const za=z(arr[L.a]),zb=z(arr[L.b]);
+  const labels=allM.slice(lo,hi+1);const sa=labels.map((_,j)=>za[lo+j-k]??null),sb=labels.map((_,j)=>zb[lo+j]);
+  document.getElementById('llTitle').innerHTML=`<b>${L.t}</b>　單位：標準化值（平均 = 0，1 = 一個標準差）${k?`；左側指標已往後移 ${k} 個月對齊`:''}`;
+  const sers=[{name:`${NODES[L.a].label}（${NODES[L.a].sub}）${k?`，${k} 個月前`:''}`,v:sa,unit:'指數',color:css('--s2')},{name:`${NODES[L.b].label}（${NODES[L.b].sub}）`,v:sb,unit:'指數',color:css('--s1')}];
+  document.getElementById('lg-llChart').innerHTML=legendHTML(sers);
+  lineChart(document.getElementById('ch-llChart'),labels,sers,{unit:'指數',h:220,baseline:0});
+  // analysis
+  const items=[];const strong=res.filter(x=>x.ll&&Math.abs(x.ll.r)>=0.6).sort((a,b)=>Math.abs(b.ll.r)-Math.abs(a.ll.r));
+  if(strong.length)items.push(`所選期間關聯最強的資金路徑：${strong.slice(0,3).map(x=>`「${x.t}」（r=${x.ll.r.toFixed(2)}${x.ll.k?`，領先 ${x.ll.k} 個月`:''}）`).join('、')}。`);
+  const weak=res.filter(x=>x.ll&&Math.abs(x.ll.r)<0.3);if(weak.length)items.push(`關聯不明顯的假設：${weak.map(x=>`「${x.t}」`).join('、')}，代表這段期間資金移動主要受其他因素影響。`);
+  const fE=res.find(x=>x.b==='etf'),fF=res.find(x=>x.b==='fund');
+  if(fE?.ll&&fF?.ll)items.push(`股市上漲時，ETF（r=${fE.ll.r.toFixed(2)}）與基金（r=${fF.ll.r.toFixed(2)}）${Math.abs(fE.ll.r)>Math.abs(fF.ll.r)+0.05?'中，ETF 對股市的反應較強，顯示股市行情帶動的資金較多流向證券通路。':Math.abs(fF.ll.r)>Math.abs(fE.ll.r)+0.05?'中，基金對股市的反應較強。':'對股市的反應相近。'}`);
+  if(fE?.ll&&fE.ll.r<0.3&&allM[lo]<'2021-01')items.push('提醒：2017～2020 年債券 ETF 規模主要由壽險公司大量買進推升，與股市漲跌無關，會壓低「股市 → ETF」的關聯。若要觀察散戶資金，建議把範圍切到 3 年或 5 年。');
+  const st=arr.stock[lastIdx(arr.stock)],ac=arr.active[lastIdx(arr.active)];
+  if(st!=null&&ac!=null)items.push(`目前股市年增 ${st.toFixed(1)}%，資金活化指標（M1B−M2）為 ${ac>=0?'+':''}${ac.toFixed(2)} 個百分點：${st>10&&ac<0?'股市大漲但資金活化轉弱，後續資金進場動能可能放緩。':st>10&&ac>=0?'股市上漲且資金持續活化，資金仍在往證券端移動。':st<0&&ac<0?'股市與資金活化同步走弱，資金偏向保守。':'訊號分歧，宜搭配其他指標觀察。'}`);
+  document.getElementById('an-causeMap').innerHTML=`<div class="analysis"><div class="h">🔍 觀察分析（依資料自動產生）</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul>${commentHTML('因果')}</div>`;
+}
+
+const KPI_SRC={
+ '存款總額':['中央銀行統計資料庫－重要金融指標（EF03）','https://cpx.cbc.gov.tw/'],
+ '外匯存款':['中央銀行統計資料庫－重要金融指標（EF03）','https://cpx.cbc.gov.tw/'],
+ '證券劃撥存款':['中央銀行－證券劃撥存款','https://www.cbc.gov.tw/tw/lp-974-1.html'],
+ '基金':['投信投顧公會－境內外基金資產總額','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01'],
+ 'ETF規模':['投信投顧公會－境內外基金資產總額','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01'],
+ 'M1BM2':['中央銀行統計資料庫－貨幣總計數（EF15）','https://cpx.cbc.gov.tw/'],
+ '利差':['中央銀行統計資料庫（EG2B 五大銀行利率、EG3W 外幣牌告利率）','https://cpx.cbc.gov.tw/'],
+ '加權股價指數':['中央銀行統計資料庫（EG27）／臺灣證券交易所','https://cpx.cbc.gov.tw/']
+};
+function srcIcon(key,extra){const s=KPI_SRC[key];if(!s)return'';return `<span class="srcico" tabindex="0" aria-label="資料來源">i<span class="pop"><div><b>資料來源</b><br>${s[0]}<br><a href="${s[1]}" target="_blank" rel="noopener">前往資料來源網站 ↗</a>${extra?'<br><span class="note">'+extra+'</span>':''}</div></span></span>`}
 function renderKPIs(){
-  const latest=(col)=>{for(let i=M.length-1;i>=0;i--)if(M[i][col]!=null)return i;return -1};
-  const card=(k,col,unit)=>{const i=latest(col);if(i<0)return'';const v=M[i][col];const y=M[i-12]?.[col];const c=y!=null?chg(v,y,unit==='%'?'%':'億'):null;
-    return `<div class="kpi"><div class="k">${k}</div><div class="v">${fmt(v,unit)}</div><div class="d">${M[i]['月份']}　${c?`年增 <span class="${cls(c)}">${c.t}</span>`:''}</div></div>`};
-  let h=card('存款總額','存款總額','億')+card('外匯存款','外匯存款','億')+card('證券劃撥存款','證券劃撥存款','億');
-  const i=latest('M2年增率');if(i>=0){const g=M[i]['M1B年增率']-M[i]['M2年增率'];h+=`<div class="kpi"><div class="k">M1B − M2 年增率差</div><div class="v ${g>=0?'up':'down'}">${g>=0?'+':''}${g.toFixed(2)}</div><div class="d">${M[i]['月份']}　${g>=0?'黃金交叉':'死亡交叉'}（百分點）</div></div>`}
-  const j=(()=>{for(let k=M.length-1;k>=0;k--)if(M[k]['美元一年定存利率']!=null&&M[k]['台幣一年定存利率']!=null)return k;return -1})();
-  if(j>=0){const sp=M[j]['美元一年定存利率']-M[j]['台幣一年定存利率'];h+=`<div class="kpi"><div class="k">美元 − 台幣 一年定存利差</div><div class="v">${sp.toFixed(2)}</div><div class="d">${M[j]['月份']}　百分點</div></div>`}
-  h+=card('加權股價指數','加權股價指數','點');
+  const isQ=S.freq==='Q';
+  const rows=isQ?toQuarter(M).map(r=>({...r,'月份':r['期間']})):M;
+  const lagY=isQ?4:12, perName=isQ?'季增':'月增';
+  const get=(r,col)=>typeof col==='function'?col(r):r[col];
+  const latest=(col)=>{for(let i=rows.length-1;i>=0;i--)if(get(rows[i],col)!=null)return i;return -1};
+  const hl=(name)=>{const on=(S.mode==='pop'&&name!=='年增')||(S.mode==='yoy'&&name==='年增');return on?'hl':''};
+  const card=(k,col,unit,key)=>{const i=latest(col);if(i<0)return'';const v=get(rows[i],col);
+    const p=rows[i-1]?get(rows[i-1],col):null, y=rows[i-lagY]?get(rows[i-lagY],col):null;
+    const cp=p!=null?chg(v,p,'億'):null, cy=y!=null?chg(v,y,'億'):null;
+    return `<div class="kpi"><div class="k"><span>${k}</span>${srcIcon(key||col)}</div><div class="v">${fmt(v,unit)}</div><div class="d">${rows[i]['月份']}<br>${cp?`<span class="${hl(perName)}">${perName} <span class="${cls(cp)}">${cp.t}</span></span>　`:''}${cy?`<span class="${hl('年增')}">年增 <span class="${cls(cy)}">${cy.t}</span></span>`:''}</div></div>`};
+  const lvl=(k,f,unit,key,note)=>{const i=latest(f);if(i<0)return'';const v=get(rows[i],f),p=rows[i-1]?get(rows[i-1],f):null,y=rows[i-lagY]?get(rows[i-lagY],f):null;
+    const d=(a,b)=>a==null||b==null?'':`${(a-b>=0?'+':'')}${(a-b).toFixed(2)}`;
+    return `<div class="kpi"><div class="k"><span>${k}</span>${srcIcon(key)}</div><div class="v ${note?(v>=0?'up':'down'):''}">${(v>=0&&note?'+':'')+v.toFixed(2)}</div><div class="d">${rows[i]['月份']}　${note?note(v):'百分點'}<br>${p!=null?`<span class="${hl(perName)}">較上${isQ?'季':'月'} ${d(v,p)}</span>　`:''}${y!=null?`<span class="${hl('年增')}">較一年前 ${d(v,y)}</span>`:''}</div></div>`};
+  let h=card('存款總額','存款總額','億')+card('外匯存款','外匯存款','億')+card('證券劃撥存款','證券劃撥存款','億')
+   +card('基金（境內非貨幣＋境外）',fundAll,'億','基金')+card('ETF 規模','ETF規模','億','ETF規模')
+   +lvl('M1B − M2 年增率差',r=>diff(r['M1B年增率'],r['M2年增率']),'pp','M1BM2',v=>v>=0?'黃金交叉（百分點）':'死亡交叉（百分點）')
+   +lvl('美元 − 台幣 一年定存利差',r=>diff(r['美元一年定存利率'],r['台幣一年定存利率']),'pp','利差')
+   +card('加權股價指數','加權股價指數','點');
   document.getElementById('kpis').innerHTML=h;
+  document.getElementById('kpiSub').textContent=`各指標最新一期數值，以及${isQ?'季增率':'月增率'}與年增率（隨上方「頻率」切換；「數值」選增率時會以粗體標示對應數字）。滑鼠移到 ⓘ 可看資料來源。`;
 }
 
 /* 資料表 */
@@ -620,6 +845,7 @@ function renderSources(){
 /* ========== 6. 控制列 ========== */
 function renderAll(){
   document.getElementById('popBtn').textContent=S.freq==='Q'?'季增率':'月增率';
+  renderKPIs();renderCause();
   Object.keys(CHARTS).forEach(renderChart);renderTable();
 }
 document.querySelectorAll('.seg[data-ctl]').forEach(seg=>{
@@ -632,7 +858,7 @@ document.querySelectorAll('.seg[data-ctl]').forEach(seg=>{
 });
 ['from','to'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{S[id]=e.target.value||null;
   document.querySelectorAll('.seg[data-ctl=range] button').forEach(x=>x.classList.remove('on'));renderAll()}));
-let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>Object.keys(CHARTS).forEach(renderChart),200)});
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{Object.keys(CHARTS).forEach(renderChart);renderCause()},200)});
 
 /* ========== 7. 載入資料 ========== */
 async function load(){
@@ -651,7 +877,7 @@ async function load(){
     return;
   }
   document.querySelectorAll('.grid[data-charts]').forEach(g=>{g.innerHTML=g.dataset.charts.split(',').map(cardShell).join('')});
-  applyBankGroup();renderBankPicker();renderKPIs();renderSources();renderAll();
+  applyBankGroup();renderBankPicker();renderSources();renderAll();
 }
 load();
 </script>

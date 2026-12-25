@@ -276,7 +276,7 @@ footer{color:var(--text-3);font-size:12.5px;text-align:center;padding:30px 10px}
   <section class="layer" id="l3">
     <h2>③ 錢去了哪裡</h2>
     <p class="sub">與銀行財管競爭（或互補）的管道：證券戶、基金（境內／境外）、ETF、壽險。基金與 ETF 是交易方式完全不同的商品，分開呈現。</p>
-    <div class="grid" data-charts="sec,fund,etf,fundEtf,life"></div>
+    <div class="grid" data-charts="sec,fund,etf,fundEtf,etfDecomp,fundDecomp,life"></div>
   </section>
 
   <section class="layer" id="l4">
@@ -338,7 +338,13 @@ const COLS={
   '本國銀行信託資產合計':{unit:'億',kind:'stock'},
   '個人存款':{unit:'億',kind:'stock'}, '民營企業存款':{unit:'億',kind:'stock'}, '政府存款':{unit:'億',kind:'stock'}, '其他法人存款':{unit:'億',kind:'stock'},
   '個人定期性存款':{unit:'億',kind:'stock'}, '企業定期存款':{unit:'億',kind:'stock'},
-  '自然人成交比重':{unit:'%',kind:'pct'}, '有交易戶數':{unit:'戶',kind:'stock'}, '定期定額金額':{unit:'億',kind:'flow'},
+  '自然人成交比重':{unit:'%',kind:'pct'},
+  '上市股票總市值':{unit:'億',kind:'stock'},
+  '台股市值月變動率':{unit:'%',kind:'pct'},
+  '其他個人存款變動':{unit:'億',kind:'flow'}, '證券劃撥存款變動':{unit:'億',kind:'flow'},
+  '活期存款不含劃撥變動':{unit:'億',kind:'flow'}, '定期性存款變動':{unit:'億',kind:'flow'}, '外匯存款變動':{unit:'億',kind:'flow'},
+  'ETF淨買賣估計':{unit:'億',kind:'flow'}, 'ETF價格影響估計':{unit:'億',kind:'flow'},
+  '境內基金淨買賣估計':{unit:'億',kind:'flow'}, '境內基金價格影響估計':{unit:'億',kind:'flow'}, '有交易戶數':{unit:'戶',kind:'stock'}, '定期定額金額':{unit:'億',kind:'flow'},
   '自然人成交比重(季)':{unit:'%',kind:'pct'}, '大戶人數':{unit:'人',kind:'stock'}, '中實戶人數':{unit:'人',kind:'stock'}, '散戶人數':{unit:'人',kind:'stock'}, '本國銀行手續費收入':{unit:'億',kind:'flow'}
 };
 
@@ -408,6 +414,16 @@ const CHARTS={
    help:`<p><b>這是什麼：</b>人身保險業每月總保費收入（含初年度與續年度保費）。季資料為三個月合計。</p>
    <p><b>怎麼看：</b>保費收入增加代表長期儲蓄資金流向保險；12 月常因年底衝業績偏高，建議看年增率。</p>
    <p><b>注意：</b>原規格為「初年度保費」，目前公開月資料為總保費，部分月份原始資料缺漏。</p>`},
+ etfDecomp:{code:'3-6',title:'ETF 規模變動拆解：淨買賣 vs 股價影響（估計）',type:'delta',flow:true,decomp:true,series:[{col:'ETF淨買賣估計',name:'淨買賣（估計）'},{col:'ETF價格影響估計',name:'股價影響（估計）'}],refs:[['投信投顧公會－基金規模（IN1001）','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01'],['中央銀行統計資料庫－上市股票總市值（EG27）','https://cpx.cbc.gov.tw/']],
+   help:`<p><b>這是什麼：</b>把ETF 每期的規模變動拆成兩塊：<b>股價影響（估計）</b>是持有的資產漲跌造成的變化，<b>淨買賣（估計）</b>是投資人實際買進減賣出的金額。兩塊加起來等於規模變動。</p>
+   <p><b>怎麼估：</b>股價影響 = 上期規模 × 台股部位比重（假設 65%）× 當月上市股票總市值變動率；淨買賣 = 規模變動 − 股價影響。</p>
+   <p><b>怎麼看：</b>規模增加但淨買賣為負，代表只是漲價、資金其實在流出；股市下跌時淨買賣仍為正，代表投資人逢低加碼。</p>
+   <p><b>限制：</b>台股部位比重為固定假設（實際含債券 ETF 與海外 ETF，比重隨時間變動），海外資產的漲跌未計入，單月數字可能有誤差，看方向與累計較可靠。比重可在 index.html 的 <code>EQ_SHARE</code> 調整。上市股票總市值目前到 2026 年 10 月。</p>`},
+ fundDecomp:{code:'3-7',title:'境內基金（非貨幣）規模變動拆解：淨買賣 vs 股價影響（估計）',type:'delta',flow:true,decomp:true,series:[{col:'境內基金淨買賣估計',name:'淨買賣（估計）'},{col:'境內基金價格影響估計',name:'股價影響（估計）'}],refs:[['投信投顧公會－基金規模（IN1001）','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01'],['中央銀行統計資料庫－上市股票總市值（EG27）','https://cpx.cbc.gov.tw/']],
+   help:`<p><b>這是什麼：</b>把境內基金（不含貨幣市場、不含 ETF）每期的規模變動拆成兩塊：<b>股價影響（估計）</b>是持有的資產漲跌造成的變化，<b>淨買賣（估計）</b>是投資人實際買進減賣出的金額。兩塊加起來等於規模變動。</p>
+   <p><b>怎麼估：</b>股價影響 = 上期規模 × 台股部位比重（假設 50%）× 當月上市股票總市值變動率；淨買賣 = 規模變動 − 股價影響。</p>
+   <p><b>怎麼看：</b>規模增加但淨買賣為負，代表只是漲價、資金其實在流出；股市下跌時淨買賣仍為正，代表投資人逢低加碼。</p>
+   <p><b>限制：</b>台股部位比重為固定假設（實際含海外股票、債券與平衡型基金），海外資產的漲跌未計入，單月數字可能有誤差，看方向與累計較可靠。比重可在 index.html 的 <code>EQ_SHARE</code> 調整。上市股票總市值目前到 2026 年 10 月。</p>`},
  rates:{refs:[['中央銀行統計資料庫－五大銀行利率（EG2B）、外幣存款牌告利率（EG3W）','https://cpx.cbc.gov.tw/'],['臺灣銀行牌告利率','https://rate.bot.com.tw/ir'],['FRED－FEDFUNDS','https://fred.stlouisfed.org/series/FEDFUNDS']],code:'4-1 / 4-2 / 4-4',title:'一年期定存利率：台幣 vs 美元',series:[{col:'台幣一年定存利率',name:'台幣（五大銀行平均）'},{col:'美元一年定存利率',name:'美元（臺灣銀行牌告）'},{col:'聯邦基金利率',name:'美國聯邦基金利率（參考）'}],fixedMode:'level',
    help:`<p><b>這是什麼：</b>台幣一年期定存牌告利率（五大銀行平均）、美元一年期定存牌告利率（臺灣銀行，一般金額），以及美國聯邦基金有效利率作為參考。</p>
    <p><b>怎麼看：</b>美元利率跟著聯準會政策走，台幣利率跟著央行走。兩者差距是資金在台幣與美元存款之間移動的主要誘因。</p>
@@ -448,10 +464,11 @@ const CHARTS={
    help:`<p><b>這是什麼：</b>個人的台幣定期存款與定期儲蓄存款合計，以及其餘的個人存款（活期、活儲及外幣存款）。另列民營企業定期存款作為對照。</p>
    <p><b>怎麼看：</b>個人定存增加＝保守資金累積，是財管轉換的潛在來源（定存到期時）；個人活期及外幣存款減少，常代表資金移往證券戶或其他投資。</p>
    <p><b>注意：</b>「活期及外幣」為個人存款總額減去台幣定期性存款推算而得。</p>`},
- pcFlow:{code:'P-5',title:'個人資金去哪裡：每期增減（億元）',type:'delta',series:[{col:'個人存款',name:'個人存款'},{col:'證券劃撥存款',name:'證券劃撥存款'},{name:'基金（境內非貨幣＋境外）',calc:fundAll,kind:'stock'},{col:'ETF規模',name:'ETF'}],refs:[['中央銀行統計資料庫－全體銀行存款餘額（存戶部門別，EI79）','https://cpx.cbc.gov.tw/']],
-   help:`<p><b>這是什麼：</b>每期個人存款、證券劃撥存款、基金、ETF 的增減金額，堆疊比較。</p>
-   <p><b>怎麼看：</b>個人存款減少、同期 ETF 或劃撥增加，代表個人資金從銀行存款移往證券通路；若基金同步增加，代表部分資金留在銀行財管通路。</p>
-   <p><b>注意：</b>證券劃撥、基金、ETF 也含法人資金與淨值漲跌，屬「近似」比較；證券劃撥缺資料的期間不顯示。</p>`},
+ pcFlow:{code:'P-5',title:'個人資金去哪裡：每期增減（億元）',type:'delta',flow:true,series:[{col:'其他個人存款變動',name:'個人存款（不含劃撥，近似）'},{col:'證券劃撥存款變動',name:'證券劃撥存款'},{col:'境內基金淨買賣估計',name:'境內基金淨買賣（估計）'},{col:'ETF淨買賣估計',name:'ETF 淨買賣（估計）'}],refs:[['中央銀行統計資料庫－全體銀行存款餘額（存戶部門別，EI79）、上市股票總市值（EG27）','https://cpx.cbc.gov.tw/'],['中央銀行－證券劃撥存款','https://www.cbc.gov.tw/tw/lp-974-1.html'],['投信投顧公會－基金規模','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01']],
+   help:`<p><b>這是什麼：</b>每期個人存款的增減，拆成「證券劃撥存款」與「其他個人存款」兩塊，再並列境內基金與 ETF 扣掉股價影響後的淨買賣（估計）。</p>
+   <p><b>為什麼這樣拆：</b>證券劃撥存款（交割帳戶）本身就是存款，大多屬於個人，已經包含在個人存款裡。把兩者分開堆疊，兩塊加起來才等於個人存款的增減，不會重複計算。</p>
+   <p><b>怎麼看：</b>個人存款（含劃撥）減少，同期 ETF 淨買進增加，代表個人把存款拿去買 ETF；若劃撥減少但 ETF 與基金都沒有淨買進，錢多半是拿去直接買股票（賣方若是外資，錢會匯出海外）。</p>
+   <p><b>注意：</b>①「其他個人存款」= 個人存款 − 全體證券劃撥存款。劃撥裡也有少部分法人資金，所以是近似值。② 基金、ETF 的淨買賣是估計值，方法見 3-6、3-7 的使用說明。③ 證券劃撥缺資料的期間不顯示。</p>`},
  pcNat:{sparse:1,code:'P-6',title:'自然人（散戶）占台股成交值比重',series:[{col:'自然人成交比重',name:'本國自然人成交比重'}],fixedMode:'level',refs:[['臺灣證券交易所－集中市場相關數據新聞稿','https://www.twse.com.tw/zh/news/newsList.html'],['臺灣證券交易所－集中市場月訊','https://www.twse.com.tw/'],['中央銀行－金融情況','https://www.cbc.gov.tw/tw/lp-302-1.html']],
    help:`<p><b>這是什麼：</b>集中市場成交金額中，本國自然人（個人投資人）所占的比重（月資料）。</p>
    <p><b>圖例：</b>圓點為已收錄的資料點，虛線連接相鄰資料點（中間月份待補，虛線不代表實際走勢）。</p>
@@ -472,15 +489,17 @@ const CHARTS={
    <p><b>圖例：</b>圓點為已收錄的資料點，虛線連接相鄰資料點（中間月份待補，虛線不代表實際走勢）。</p>
    <p><b>怎麼看：</b>散戶人數創新高，代表個人投資者大量進入股市。2026 年第 1 季約 690 萬人。</p>
    <p><b>注意：</b>部分季別待補。</p>`},
- deltaFlow:{code:'因果',title:'各管道資金增減拆解（每期變動，億元）',type:'delta',
-   series:[{col:'活期性存款',name:'活期存款'},{col:'定期性存款',name:'定期存款'},{col:'外匯存款'},{col:'證券劃撥存款'},{name:'基金（境內非貨幣＋境外）',calc:fundAll,kind:'stock'},{col:'ETF規模',name:'ETF'}],
-   help:`<p><b>這是什麼：</b>每一期（月或季）各管道餘額的增減金額。往上是增加、往下是減少，堆疊在一起看出「這一期的錢從哪裡出來、流到哪裡」。</p>
-   <p><b>怎麼看：</b>例如定期存款大幅減少、同期證券劃撥與 ETF 大幅增加，就是「定存解約 → 進股市」的直接證據；若基金同期沒有增加，代表這波資金沒有經過銀行財管。</p>
-   <p><b>注意：</b>基金與 ETF 的增減包含淨值漲跌（市場上漲時規模自然變大），不全是新資金；證券劃撥存款 2023 年 10 月以前待補，該期間不顯示。</p>`,
-   refs:[['中央銀行統計資料庫','https://cpx.cbc.gov.tw/'],['中央銀行－證券劃撥存款','https://www.cbc.gov.tw/tw/lp-974-1.html'],['投信投顧公會','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01']]}
+ deltaFlow:{code:'因果',title:'各管道資金增減拆解（每期變動，億元）',type:'delta',flow:true,
+   series:[{col:'活期存款不含劃撥變動',name:'活期存款（不含劃撥）'},{col:'定期性存款變動',name:'定期存款'},{col:'外匯存款變動',name:'外匯存款'},{col:'證券劃撥存款變動',name:'證券劃撥存款'},{col:'境內基金淨買賣估計',name:'境內基金淨買賣（估計）'},{col:'ETF淨買賣估計',name:'ETF 淨買賣（估計）'}],
+   help:`<p><b>這是什麼：</b>每一期（月或季）各管道的資金增減。往上是增加、往下是減少，堆疊在一起看出「這一期的錢從哪裡出來、流到哪裡」。</p>
+   <p><b>不重複計算：</b>證券劃撥存款屬於活期存款的一部分，所以活期存款以「不含劃撥」呈現；基金與 ETF 用扣掉股價影響後的淨買賣（估計），不再用規模變動，避免把漲跌當成資金進出。</p>
+   <p><b>怎麼看：</b>例如定期存款減少、同期證券劃撥增加與 ETF 淨買進，就是「定存解約 → 進股市」的直接證據；若基金同期沒有淨買進，代表這波資金沒有經過銀行財管。</p>
+   <p><b>注意：</b>外匯存款的增減含匯率變動；基金、ETF 淨買賣為估計值（方法見 3-6、3-7）；證券劃撥存款缺資料的期間不顯示。</p>`,
+   refs:[['中央銀行統計資料庫（EF03、EG27）','https://cpx.cbc.gov.tw/'],['中央銀行－證券劃撥存款','https://www.cbc.gov.tw/tw/lp-974-1.html'],['投信投顧公會','https://www.sitca.org.tw/ROC/Industry/IN1001.aspx?PGMID=FD01']]}
 };
 
 const SOURCES=[
+ ['3-6、3-7、P-5、因果','上市股票總市值（月底），用來估計基金與 ETF 的股價影響','中央銀行統計資料庫 EG27M01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','完整；淨買賣為估計值'],
  ['P-1 ～ P-3、P-5','全體銀行存款依存戶別（個人、民營企業、政府、公營事業、非營利團體）','中央銀行統計資料庫 EI79M01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','完整（不含郵政儲金）'],
  ['P-4','定期存款、定期儲蓄存款依存戶別','中央銀行統計資料庫 EIA1M01、EI82M01','https://cpx.cbc.gov.tw/','2016-12 ～ 2026-10','完整'],
  ['P-6 ～ P-9','自然人成交比重、有交易戶數、定期定額金額、散戶人數','臺灣證券交易所新聞稿、中央銀行金融情況、新聞報導查證','https://www.twse.com.tw/zh/news/newsList.html','2021-11 ～ 2026-11（不連續）','部分月份／季別待補'],
@@ -818,11 +837,11 @@ function stackedBar(box,labels,series,opt={}){
 function renderDelta(id){
   const c=CHARTS[id];const box=document.getElementById('ch-'+id),meta=document.getElementById('meta-'+id),lg=document.getElementById('lg-'+id),an=document.getElementById('an-'+id);
   const d=getSeries(c,{mode:'level'});
-  const ser=d.series.map(s=>{const dv=s.full.map((v,i)=>(v==null||s.full[i-1]==null)?null:v-s.full[i-1]);const idx=d.periods.map(p=>d.allPeriods.indexOf(p));return{...s,unit:'億',v:idx.map(i=>dv[i])}});
+  const ser=d.series.map(s=>{const dv=c.flow?s.full:s.full.map((v,i)=>(v==null||s.full[i-1]==null)?null:v-s.full[i-1]);const idx=d.periods.map(p=>d.allPeriods.indexOf(p));return{...s,unit:'億',v:idx.map(i=>dv[i])}});
   // 只保留所有管道都有值的期間
   const keep=d.periods.map((p,i)=>ser.every(s=>s.v[i]!=null));
   const labels=d.periods.filter((p,i)=>keep[i]);const S2=ser.map(s=>({...s,v:s.v.filter((v,i)=>keep[i])}));
-  meta.innerHTML=`${d.isQ?'季資料（季底對季底）':'月資料（月底對月底）'}　單位：新台幣億元 ${labels.length?`<span class="badge">${labels[0]} ～ ${labels[labels.length-1]}</span>`:''}${keep.some(k=>!k)?'<span class="badge warn">證券劃撥存款缺資料的期間不顯示</span>':''}`;
+  meta.innerHTML=`${d.isQ?'季資料（季底對季底）':'月資料（月底對月底）'}　單位：新台幣億元 ${labels.length?`<span class="badge">${labels[0]} ～ ${labels[labels.length-1]}</span>`:''}${keep.some(k=>!k)?`<span class="badge warn">${c.decomp?'上市股票總市值尚未更新的月份不顯示':'部分管道缺資料的期間不顯示'}</span>`:''}${c.flow?'<span class="badge">基金、ETF 為扣除股價影響的估計值</span>':''}`;
   lg.innerHTML=legendHTML(S2);
   stackedBar(box,labels,S2);
   const items=[];const n=labels.length;
@@ -831,11 +850,18 @@ function renderDelta(id){
     const cum=S2.map(s=>[s.name,s.v.reduce((a,b)=>a+b,0)]).sort((a,b)=>b[1]-a[1]);
     items.push(`所選範圍（${labels[0]} ～ ${labels[i]}，共 ${n} 期）累計增減：${cum.map(x=>`${x[0]} ${(x[1]>=0?'+':'')}${fmt(x[1],'億')}`).join('、')}。`);
     const g=re=>{const x=cum.find(x=>re.test(x[0]));return x?x[1]:null};
-    const fundC=g(/基金/),etfC=g(/^ETF$/);
+    if(c.decomp){const net=g(/淨買賣/),pe=g(/股價/);const lastNet=S2[0].v[i],lastPe=S2[1].v[i];
+      items.length=0;
+      items.push(`最新一期（${labels[i]}）：規模變動 ${(lastNet+lastPe>=0?'+':'')}${fmt(lastNet+lastPe,'億')}，其中股價影響約 ${(lastPe>=0?'+':'')}${fmt(lastPe,'億')}、淨買賣約 ${(lastNet>=0?'+':'')}${fmt(lastNet,'億')}。${lastNet>0&&lastPe<0?'股價下跌時仍有資金淨買進，投資人逢低加碼。':lastNet<0&&lastPe>0?'規模雖受漲價推升，資金其實在淨流出。':''}`);
+      items.push(`所選範圍（${labels[0]} ～ ${labels[i]}）累計：淨買賣約 ${(net>=0?'+':'')}${fmt(net,'億')}，股價影響約 ${(pe>=0?'+':'')}${fmt(pe,'億')}；規模成長中約 ${Math.abs(net)+Math.abs(pe)>0?Math.round(Math.max(0,net)/(Math.max(0,net)+Math.max(0,pe)||1)*100):0}% 來自新資金。`);
+      const pos=S2[0].v.filter(v=>v>0).length;items.push(`期間內 ${n} 期中有 ${pos} 期為淨買進。`);
+    }else{
+    const fundC=g(/基金/),etfC=g(/^ETF/);
     if(etfC!=null&&fundC!=null&&etfC>0&&fundC>=0)items.push(`同期 ETF 增加約為基金的 ${(etfC/Math.max(1,fundC)).toFixed(1)} 倍：${etfC>fundC*1.5?'投資資金明顯偏向證券通路（ETF），銀行財管通路分到的比例較小。':'基金與 ETF 增幅相近。'}`);
-    const t=g(/^定期存款$/),sec=g(/證券劃撥/),ind=g(/^個人存款$/);
-    if(ind!=null&&sec!=null){const inv=(sec||0)+(etfC||0)+(fundC||0);items.push(`個人存款累計 ${(ind>=0?'+':'')}${fmt(ind,'億')}；證券劃撥＋ETF＋基金累計 ${(inv>=0?'+':'')}${fmt(inv,'億')}。${inv>ind?'投資商品增加的金額大於個人存款增加，代表個人新增資金偏向投資，且其中證券通路（劃撥＋ETF）'+((sec+etfC)>fundC?'占多數':'占少數')+'。':'個人存款增加較多，資金仍偏向留在存款。'}（劃撥、ETF、基金含法人資金及淨值漲跌，僅為近似比較）`)}
+    const t=g(/^定期存款$/),sec=g(/證券劃撥/),oth=g(/^個人存款（不含劃撥/);
+    if(oth!=null&&sec!=null){const ind=oth+sec,inv=(etfC||0)+(fundC||0);items.push(`個人存款（含劃撥）累計 ${(ind>=0?'+':'')}${fmt(ind,'億')}，其中證券劃撥 ${(sec>=0?'+':'')}${fmt(sec,'億')}；同期 ETF 與境內基金淨買進合計約 ${(inv>=0?'+':'')}${fmt(inv,'億')}（ETF ${fmt(etfC||0,'億')}、基金 ${fmt(fundC||0,'億')}）。${inv>Math.max(0,ind)?'投資商品的淨買進大於個人存款增加，個人新增資金偏向投資'+((etfC||0)>(fundC||0)?'，且主要走 ETF（證券通路）。':'。'):'個人存款增加較多，資金仍偏向留在存款。'}（劃撥與 ETF、基金都含部分法人資金，屬近似比較）`)}
     if(t!=null&&sec!=null&&t<0&&sec>0)items.push(`定期存款減少、證券劃撥存款增加，符合「定存轉進股市」的資金移動。`);
+    }
   }
   an.innerHTML=`<div class="analysis"><div class="h">🔍 觀察分析（依資料自動產生）</div><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 }
@@ -983,6 +1009,8 @@ function renderOverview(){
   const st=se('加權股價指數'),sp=se(r=>diff(r['美元一年定存利率'],r['台幣一年定存利率'])),ac=se(r=>diff(r['M1B年增率'],r['M2年增率']));
   const dep=se('存款總額'),dd=se('活期性存款'),dt=se('定期性存款'),fx=se('外匯存款'),sec=se('證券劃撥存款'),fd=se(fundAll),etf=se('ETF規模');
   const ind=se('個人存款'),pvt=se('民營企業存款'),ish=se(indShare);
+  const fsum=c=>{const v=R.map(r=>r[c]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):null};
+  const etfNet=fsum('ETF淨買賣估計'),fdNet=fsum('境內基金淨買賣估計');
   const short=R.length<3;
   document.getElementById('ovSub').innerHTML=`分析期間：<b>${rangeLabel()}</b>（${per(R[0])} ～ ${per(R[R.length-1])}，${isQ?'季':'月'}資料）。依上方頻率與範圍自動計算；變動 = 期間終點相對起點。${short?'<span class="badge warn">期間很短，結論僅供參考</span>':''}`;
   // boxes
@@ -1002,8 +1030,9 @@ function renderOverview(){
     if(etf.pct>fd.pct*1.5&&etf.d>0)J.push(`<b>去處</b>：ETF 成長 ${pf(etf.pct)}（+${fmt(etf.d,'億')}），快於基金的 ${pf(fd.pct)}（${fd.d>=0?'+':''}${fmt(fd.d,'億')}）${fd.d>0?`；ETF 增加金額約為基金的 ${r.toFixed(1)} 倍`:''}：投資資金主要走證券通路。`);
     else if(fd.pct>=etf.pct)J.push(`<b>去處</b>：基金成長 ${pf(fd.pct)}，不輸 ETF 的 ${pf(etf.pct)}：銀行通路在這段期間仍具吸金力。`);
     else J.push(`<b>去處</b>：基金 ${pf(fd.pct)}、ETF ${pf(etf.pct)}，兩者成長相近。`)}
+  if(etfNet!=null&&fdNet!=null)J.push(`<b>扣掉漲跌後</b>：期間內 ETF 淨買進約 ${(etfNet>=0?'+':'')}${fmt(etfNet,'億')}，境內基金淨${fdNet>=0?'買進':'贖回'}約 ${fmt(Math.abs(fdNet),'億')}（估計，見 3-6、3-7）。${etfNet>0&&fdNet<=0?'新資金幾乎都流向 ETF，基金規模的成長主要來自漲價。':''}`);
   if(dep&&dd&&dt){J.push(`<b>存款</b>：存款總額 ${pf(dep.pct)}，其中${ddTxt}。${dt.pct>dd.pct?'定期成長較快，代表有相當資金選擇鎖在定存、風險偏好偏保守。':'活期成長較快，代表資金偏向待命、隨時可移動。'}`)}
-  if(ind&&pvt&&ind.pct!=null){const inv=[sec,fd,etf].reduce((a,x)=>a+(x?x.d:0),0);J.push(`<b>個人 vs 法人</b>：個人存款 ${pf(ind.pct)}（${ind.d>=0?'+':''}${fmt(ind.d,'億')}），民營企業存款 ${pf(pvt.pct)}${ish?`；個人占比 ${ish.a.v.toFixed(1)}% → ${ish.b.v.toFixed(1)}%`:''}。${pvt.pct>ind.pct+3?'存款成長主要由企業撐起，個人存款成長落後——':''}${inv>ind.d&&ind.d>=0?`同期證券劃撥＋基金＋ETF 增加 ${fmt(inv,'億')}，大於個人存款增加，個人新增資金偏向投資。`:''}`)}
+  if(ind&&pvt&&ind.pct!=null){const inv2=(etfNet==null&&fdNet==null)?null:(etfNet||0)+(fdNet||0);J.push(`<b>個人 vs 法人</b>：個人存款 ${pf(ind.pct)}（${ind.d>=0?'+':''}${fmt(ind.d,'億')}），民營企業存款 ${pf(pvt.pct)}${ish?`；個人占比 ${ish.a.v.toFixed(1)}% → ${ish.b.v.toFixed(1)}%`:''}。${pvt.pct>ind.pct+3?'存款成長主要由企業撐起，個人存款成長落後——':''}${inv2!=null&&inv2>Math.max(0,ind.d)?`同期 ETF 與境內基金淨買進約 ${fmt(inv2,'億')}（扣掉漲跌的估計），大於個人存款增加，個人新增資金偏向投資。`:''}`)}
   if(sec&&st&&sec.pct!=null){if(st.pct>3&&sec.pct<0)J.push(`<b>證券戶</b>：股市上漲但證券劃撥存款減少（${pf(sec.pct)}），交割戶的錢可能已投入市場或獲利了結。`);else if(sec.pct>0)J.push(`<b>證券戶</b>：證券劃撥存款增加 ${pf(sec.pct)}，散戶資金水位上升。`)}
   if(fx&&sp){J.push(`<b>外幣</b>：外匯存款 ${pf(fx.pct)}，${sp.b.v>=1&&fx.pct>0?'與利差條件一致。':sp.b.v<0.5&&fx.pct>0?'但利差不大，成長較可能來自匯率變動或出口收入。':'。'}`.replace('，。','。'))}
   // implications
@@ -1208,6 +1237,23 @@ document.querySelectorAll('.seg[data-ctl]').forEach(seg=>{
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{Object.keys(CHARTS).forEach(renderChart);renderCause()},200)});
 
 /* ========== 7. 載入資料 ========== */
+/* ========== 推算的流量欄位（月） ========== */
+// 股價影響估計 = 前期規模 × 台股部位比重 × 台股市值月變動率；淨買賣估計 = 規模變動 − 股價影響估計
+const EQ_SHARE={etf:0.65,fund:0.5};
+function deriveFlows(){
+  const dlt=(a,b)=>(a==null||b==null)?null:a-b;
+  M.forEach((r,i)=>{const p=M[i-1];if(!p)return;
+    const ret=(r['上市股票總市值']!=null&&p['上市股票總市值'])?r['上市股票總市值']/p['上市股票總市值']-1:null;
+    r['台股市值月變動率']=ret==null?null:ret*100;
+    const oth=x=>(x['個人存款']==null||x['證券劃撥存款']==null)?null:x['個人存款']-x['證券劃撥存款'];
+    const dem=x=>(x['活期性存款']==null||x['證券劃撥存款']==null)?null:x['活期性存款']-x['證券劃撥存款'];
+    r['其他個人存款變動']=dlt(oth(r),oth(p));r['證券劃撥存款變動']=dlt(r['證券劃撥存款'],p['證券劃撥存款']);
+    r['活期存款不含劃撥變動']=dlt(dem(r),dem(p));r['定期性存款變動']=dlt(r['定期性存款'],p['定期性存款']);r['外匯存款變動']=dlt(r['外匯存款'],p['外匯存款']);
+    const dec=(a,b,w,kp,kn)=>{const ch=dlt(a,b);if(ch==null||ret==null||b==null){r[kp]=null;r[kn]=null;return}const pe=b*w*ret;r[kp]=pe;r[kn]=ch-pe};
+    dec(r['ETF規模'],p['ETF規模'],EQ_SHARE.etf,'ETF價格影響估計','ETF淨買賣估計');
+    dec(fundExMMF(r),fundExMMF(p),EQ_SHARE.fund,'境內基金價格影響估計','境內基金淨買賣估計');
+  });
+}
 async function load(){
   const v='?v='+Date.now();
   const get=f=>fetch('data/'+f+v).then(r=>{if(!r.ok)throw new Error(f+' 讀取失敗（'+r.status+'）');return r.text()}).then(parseCSV);
@@ -1217,6 +1263,7 @@ async function load(){
     Q=q.map(r=>{const o={'期間':r['季別'],_end:qEndMonth(r['季別'])};Object.keys(r).forEach(k=>{if(k!=='季別')o[k]=num(r[k])});return o}).filter(r=>/^\d{4}Q[1-4]$/.test(r['期間'])).sort((a,b)=>a['期間']<b['期間']?-1:1);
     B=b.map(r=>({...r,'存款餘額':num(r['存款餘額']),'信託資產':num(r['信託資產']),'財管手續費收入':num(r['財管手續費收入'])})).filter(r=>/^\d{4}Q[1-4]$/.test(r['期間']));
     BANKS=banks;
+    deriveFlows();
     for(let i=M.length-1;i>=0;i--){if(['存款總額','M2年增率','外匯存款','ETF規模','證券劃撥存款'].some(c=>M[i][c]!=null)){lastDataMonth=M[i]['月份'];break}}
   }catch(err){
     const msg=document.getElementById('loadMsg');msg.style.display='block';
